@@ -18,6 +18,12 @@ second keyboard makes a split worthwhile.
   (`.gitignore` covers `*.log`, `rd_*`, `*.bin`).
 - Don't commit vendor software or its files (copyright). Describe the protocol in `docs/` instead.
 
+## Local-only files
+
+`research/` (gitignored, may not exist on other machines) holds the raw logs, device reads and drafts
+from the JRIS65 work. Some reads contain Bluetooth MAC addresses; never commit them.
+`tools/ldnhid/ldnhid` is the compiled CLI (also gitignored; rebuild with `swiftc`).
+
 ## How `index.html` is organised
 
 1. **Protocol:** `shortPacket`, `bulkPackets`, `parseBulk`; `HidLink` (WebHID), `SimLink` (demo board

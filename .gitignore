@@ -4,3 +4,6 @@
 rd_*
 *.bin
 tools/ldnhid/ldnhid
+
+# local-only working files from reverse engineering (raw logs, device reads, old drafts)
+research/
