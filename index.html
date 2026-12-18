@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LDN Keymap</title>
+<meta name="claude:search" content="A browser keyboard configurator for LDN dual-mode keyboards such as the JRIS65, in the style of VIA. It connects over WebHID in Chrome or Edge, draws the 65% board with eight layers, and lets you click a key and assign keycodes, media, mouse, layer, Bluetooth and system actions, saving straight to the keyboard. Includes a key tester and backups.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%278%27 width=%2728%27 height=%2716%27 rx=%274%27 fill=%27%23ffa463%27/%3E%3Cpath d=%27M7 13h2M12 13h2M17 13h2M22 13h2M9 18h14%27 stroke=%27%231c1c20%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1c20;--bar:#141417;--pane:#25252b;--rail:#1f1f24;--line:#34343c;--ink:#ececf1;--mute:#9a9aa6;
+  --acc:#ffa463;--acc2:#ffcf9f;--bad:#ff6b6b;--ok:#7bd88f;--case:#2e2e35;--alpha:#e7e2d7;--mod:#aaa69d;--accent:#f2a160;--capink:#25242a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* top bar */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;background:var(--bar);padding:10px 18px;border-bottom:1px solid var(--line)}
+.dev{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;min-height:44px}
+.dev .dot{width:9px;height:9px;border-radius:50%;background:#55555f;flex:none}
+.dev .dot.on{background:var(--ok)}.dev .dot.demo{background:var(--acc)}
+.dev small{color:var(--mute);font-weight:400}
+#devname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{display:flex;gap:4px;background:var(--rail);border-radius:12px;padding:4px}
+nav button{background:none;border:0;border-radius:9px;min-height:40px;padding:0 16px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}
+nav button svg{width:18px;height:18px}
+nav button[aria-current=page]{background:var(--pane);color:var(--ink)}
+.acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--pane);font-weight:600}
+.btn:hover:not(:disabled){border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1f}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr);justify-items:center}.acts{justify-content:center}}
+/* views */
+main{flex:1;display:flex;flex-direction:column}
+.view{flex:1;display:flex;flex-direction:column}
+.stage{padding:22px 18px 14px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.layerbar{width:100%;max-width:1100px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.layerbar span{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mute);margin-right:6px}
+.layerbar button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--pane);font-weight:700}
+.layerbar button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b1b1f}
+.layerbar button.used:not([aria-pressed=true]){border-color:#5a5a66}
+.layerbar .lname{margin-left:10px;color:var(--mute);font-size:13px}
+.kb{width:100%;max-width:1100px;aspect-ratio:16.5/5.5;background:var(--case);border-radius:14px;padding:1.4%;box-shadow:0 14px 40px rgb(0 0 0/.35)}
+.kbin{position:relative;width:100%;height:100%}
+.key{position:absolute;padding:.28%;background:none;border:0;cursor:pointer}
+#tkb .key{cursor:default}
+.key .cap{position:relative;display:block;width:100%;height:100%;border-radius:6px;background:var(--alpha);box-shadow:inset 0 -3px 0 rgb(0 0 0/.18)}
+.key .face{position:absolute;inset:7% 10% 16%;border-radius:4px;background:rgb(255 255 255/.22);display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden}
+.key .lab{font-weight:600;font-size:clamp(8px,1.05vw,13px);line-height:1.1;color:var(--capink);overflow-wrap:anywhere}
+.key.mod .cap{background:var(--mod)}.key.accent .cap{background:var(--accent)}
+.key.trans .lab{color:#6d6a64}.key.act .face{background:rgb(255 164 99/.35)}
+.key.changed .cap::after{content:"";position:absolute;top:6%;right:7%;width:7px;height:7px;border-radius:50%;background:#e0115f}
+.key:hover .cap{filter:brightness(1.06)}
+.key.sel .cap{outline:3px solid var(--acc);outline-offset:1px;animation:pulse 1.2s ease-in-out infinite}
+.key.hit .cap{background:var(--ok)}.key.down .cap{background:#6aa9ff}
+@keyframes pulse{50%{outline-color:var(--acc2)}}
+.info{width:100%;max-width:1100px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:14px;color:var(--mute);min-height:24px}
+.info b{color:var(--ink);font-weight:600}
+.info code{font-size:12px;color:var(--mute)}
+#msg{margin-left:auto}#msg.ok{color:var(--ok)}#msg.err{color:var(--bad);font-weight:600}
+/* bottom pane */
+.pane{flex:1;display:grid;grid-template-columns:64px 190px minmax(0,1fr);background:var(--pane);border-top:1px solid var(--line);min-height:330px}
+.pane.nomenu{grid-template-columns:64px minmax(0,1fr)}
+.tabs{background:var(--bar);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px}
+.tabs button{width:48px;height:48px;border-radius:10px;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=true]{background:var(--pane);color:var(--acc)}
+.menu{background:var(--rail);padding:10px 8px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line)}
+.menu button{text-align:left;background:none;border:0;border-radius:8px;min-height:40px;padding:0 12px;color:var(--mute);font-weight:600}
+.menu button[aria-current=true]{background:var(--pane);color:var(--ink)}
+.menu button:hover{color:var(--ink)}
+.codes{padding:16px 18px 26px;overflow:auto}
+.codes h3{font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 8px;letter-spacing:.02em}
+.codes h3:first-child{margin-top:0}
+.codes p.note{color:var(--mute);font-size:13px;margin:0 0 10px;max-width:70ch}
+.grid{display:flex;flex-wrap:wrap;gap:6px}
+.kc{width:60px;height:56px;border-radius:8px;border:1px solid var(--line);background:#2f2f36;font-size:12px;font-weight:600;line-height:1.15;padding:3px;display:flex;align-items:center;justify-content:center;text-align:center}
+.kc.w2{width:126px}
+.kc:hover:not(:disabled){border-color:var(--acc);background:#36363e}
+.kc.cur{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.kc.warn{border-color:#7a4a4a}
+.kc:disabled{opacity:.35;cursor:not-allowed}
+.param{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:var(--mute)}
+.param input,.param select{width:90px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.panel{padding:18px 22px;max-width:760px}
+.panel h2{font-size:18px;margin:0 0 6px}
+.panel p{color:var(--mute);margin:0 0 14px}
+.panel .rowbtns{margin-bottom:22px}
+.raw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.raw input{width:250px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:16px ui-monospace,Menlo,monospace}
+@media(max-width:760px){.pane,.pane.nomenu{grid-template-columns:minmax(0,1fr)}.tabs{flex-direction:row;justify-content:center;padding:6px}.menu{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.menu button{flex:none}}
+/* settings + tester */
+.page{padding:26px 18px;max-width:900px;margin:0 auto;width:100%}
+.page h2{font-size:20px;margin:0 0 6px}.page p{color:var(--mute)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.set div{max-width:60ch}.set small{display:block;color:var(--mute);font-size:13px}
+.switch{width:52px;height:30px;border-radius:15px;border:0;background:#44444d;position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.switch[aria-checked=true]{background:var(--acc)}.switch[aria-checked=true]::after{left:26px}
+.nohid{background:#3a2c1c;color:#ffd7ae;border-radius:10px;padding:10px 14px;margin:12px 18px 0;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--pane);color:var(--ink);max-width:min(520px,92vw);padding:22px}
+dialog::backdrop{background:rgb(0 0 0/.6)}
+dialog h2{font-size:19px;margin:0 0 8px}dialog p{color:var(--mute);margin:0}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+footer{color:#6e6e79;font-size:12px;padding:10px 18px;background:var(--bar)}
+@media(prefers-reduced-motion:reduce){.key.sel .cap{animation:none}.switch::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="dev"><span class="dot" id="dot"></span><span id="devname">No keyboard</span></div>
+  <nav aria-label="Views">
+    <button data-view="configure" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Configure</button>
+    <button data-view="tester"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Key tester</button>
+    <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+  <div class="acts">
+    <button class="btn pri" id="connect">Connect keyboard</button>
+    <button class="btn" id="demo">Try demo</button>
+    <button class="btn" id="disconnect" hidden>Disconnect</button>
+  </div>
+</div>
+<div class="nohid" id="nohid" hidden>This browser can't reach USB keyboards. Open the page in Chrome or Edge on a computer (Safari and Firefox don't support WebHID). Try demo still works.</div>
+
+<main>
+<section class="view" id="v-configure">
+  <div class="stage">
+    <div class="layerbar" id="layerbar" aria-label="Layer"></div>
+    <div class="kb"><div class="kbin" id="kb"></div></div>
+    <div class="info"><span id="selinfo">Connect your keyboard, or try the demo.</span><span id="msg" role="status" aria-live="polite"></span></div>
+  </div>
+  <div class="pane" id="pane">
+    <div class="tabs" aria-label="Configure panes">
+      <button data-pane="keymap" aria-current="true" title="Keymap" aria-label="Keymap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <button data-pane="saveload" aria-current="false" title="Save + Load" aria-label="Save and load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+    </div>
+    <div class="menu" id="menu"></div>
+    <div class="codes" id="codes"></div>
+  </div>
+</section>
+
+<section class="view" id="v-tester" hidden>
+  <div class="stage">
+    <div class="info"><span>Press keys on your keyboard. Keys light up while held and stay green once tested. Fn and keys set to Bluetooth or layer actions don't reach the browser.</span><button class="btn" id="treset">Reset</button></div>
+    <div class="kb"><div class="kbin" id="tkb"></div></div>
+    <div class="info"><span id="tinfo">0 keys tested.</span></div>
+  </div>
+</section>
+
+<section class="view" id="v-settings" hidden>
+  <div class="page">
+    <h2>Settings</h2>
+    <div class="set"><div>Fast key mapping<small>After you assign a key, the next key is selected automatically.</small></div><button class="switch" role="switch" id="s-fast" aria-checked="false" aria-label="Fast key mapping"></button></div>
+    <div class="set"><div>Show raw bytes<small>Shows the 8 stored bytes of the selected key under the keyboard.</small></div><button class="switch" role="switch" id="s-raw" aria-checked="false" aria-label="Show raw bytes"></button></div>
+    <h2 style="margin-top:28px">About</h2>
+    <p>Unofficial configurator for LDN dual-mode keyboards (USB 0483:2020). Not made by or affiliated with LDN or VIA. It sends only three commands: read device name, read a layer and write a layer. Board settings, Bluetooth pairing data, lighting setup, macros and firmware are never touched.</p>
+  </div>
+</section>
+</main>
+<footer>LDN Keymap · unofficial · changes save to the keyboard as you make them</footer>
+
+<dialog id="dlg"><h2 id="dlgt"></h2><p id="dlgb"></p><div class="row"><button class="btn" id="dlgno">Cancel</button><button class="btn pri" id="dlgyes">Continue</button></div></dialog>
+<input type="file" id="importfile" hidden>
+
+<script>
+{
+// ================= Protocol (see ldn-protocol-notes.md) =================
+const VID=0x0483,PID=0x2020,UPAGE=0x00FF,CMD_INFO=0x01,CMD_READ=0x29,CMD_WRITE=0x2A,LB=1536,MAGIC=[0x52,0x27,0x69,0x23],NL=8;
+const ALLOWED=new Set([CMD_INFO,CMD_READ,CMD_WRITE]);
+const shortPacket=(cmd,arg)=>{const p=new Uint8Array(64);p[0]=2;p[5]=cmd;p[8]=arg;return p};
+function bulkPackets(cmd,param,data){const out=[],total=data.length;
+  for(let off=0,idx=0;off<total;idx++){const rem=total-off,len=Math.min(52,rem),flag=rem>52?(idx===0?0:1):2,p=new Uint8Array(64),dv=new DataView(p.buffer);
+    dv.setUint32(0,(2|(len<<4)|(total<<10))>>>0,true);p[5]=cmd;dv.setUint32(8,(flag|(idx<<2)|(param<<22))>>>0,true);p.set(data.subarray(off,off+len),12);out.push(p);off+=len}
+  return out}
+function parseBulk(p){const dv=new DataView(p.buffer,p.byteOffset,64),d0=dv.getUint32(0,true),d8=dv.getUint32(8,true),len=(d0>>>4)&0x3f;
+  return{cmd:p[5],len,total:d0>>>10,flag:d8&3,idx:(d8>>>2)&0xfffff,param:d8>>>22,data:p.subarray(12,12+len)}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+class HidLink{constructor(dev){this.dev=dev}
+  async open(){if(!this.dev.opened)await this.dev.open();this.dev.addEventListener('inputreport',e=>this.onPacket&&this.onPacket(new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength)))}
+  async send(p){if(!ALLOWED.has(p[5]))throw new Error('blocked command');await this.dev.sendReport(0,p)}
+  async close(){try{await this.dev.close()}catch{}}}
+const DEFAULT_L0=b64('AikAAAIpAAACHgAAAh4AAAIfAAACHwAAAiAAAAIgAAACIQAAAiEAAAIiAAACIgAAAiMAAAIjAAACJAAAAiQAAAIlAAACJQAAAiYAAAImAAACJwAAAicAAAItAAACLQAAAi4AAAIuAAACKgAAAioAAAPNAAADzQAAAisAAAIrAAACFAAAAhQAAAIaAAACGgAAAggAAAIIAAACFQAAAhUAAAIXAAACFwAAAhwAAAIcAAACGAAAAhgAAAIMAAACDAAAAhIAAAISAAACEwAAAhMAAAIvAAACLwAAAjAAAAIwAAACMQAAAjEAAAPpAAAD6QAADgEBAAAAAAACBAAAAgQAAAIWAAACFgAAAgcAAAIHAAACCQAAAgkAAAIKAAACCgAAAgsAAAILAAACDQAAAg0AAAIOAAACDgAAAg8AAAIPAAACMwAAAjMAAAI0AAACNAAAAigAAAIoAAAD6gAAA+oAAALhAAAC4QAAAh0AAAIdAAACGwAAAhsAAAIGAAACBgAAAhkAAAIZAAACBQAAAgUAAAIRAAACEQAAAhAAAAIQAAACNgAAAjYAAAI3AAACNwAAAjgAAAI4AAACaAAAAmgAAAJSAAACUgAAAnMAAAJzAAAC4AAAAuAAAALiAAAC4gAAAuMAAALjAAACLAAAAiwAAAJqAAACagAAAmsAAAJrAAACUAAAAlAAAAJRAAACUQAAAk8AAAJPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'); // JRIS65 factory layer 0, used by the demo and the key tester
+class SimLink{ // behaves like the real board, keeps layers in memory
+  constructor(){this.layers=[DEFAULT_L0.slice(),b64('AjUAAAI1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPqAAAD6gAAA+kAAAPpAAACTAAAAkwAAAAAAAAAAAAAAAAAAAAAAAACOwAAAjsAAAAAAAAAAAAAAAAAAAAAAAACPwAAAj8AAAAAAAAAAAAAAAAAAAAAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAI8AAACPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAj4AAAI+AAAAAAAAAAAAAAAAAAAAAAAAAjkAAAI5AAAAAAAAAAAAAALhAAAC4QAAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI9AAACPQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACaAAAAmgAAAPNAAADzQAAAAAAAAAAAAAeAAAAAAAAAB4BAAAAAAAAHgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmoAAAJqAAADtgAAA7YAAAJoAAACaAAAA7UAAAO1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'),b64('AjUAAAI1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')];while(this.layers.length<NL)this.layers.push(new Uint8Array(LB));this.rx=null}
+  async open(){}async close(){}
+  async send(p){if(!ALLOWED.has(p[5]))throw new Error('blocked command');const cmd=p[5];
+    if(cmd===CMD_INFO){const r=new Uint8Array(64);r[0]=2;r[5]=1;r.set(new TextEncoder().encode('JRIS65'),8);setTimeout(()=>this.onPacket(r),4)}
+    else if(cmd===CMD_READ){bulkPackets(CMD_READ,p[8],this.layers[p[8]]).forEach((r,i)=>setTimeout(()=>this.onPacket(r),4+i))}
+    else{const b=(p[0]|(p[1]<<8)|(p[2]<<16)|(p[3]<<24))>>>0,len=(b>>>4)&63,total=b>>>10,w=(p[8]|(p[9]<<8)|(p[10]<<16)|(p[11]<<24))>>>0,flag=w&3,idx=(w>>>2)&0xfffff,layer=w>>>22;
+      if(idx===0)this.rx={layer,total,buf:new Uint8Array(total),got:0,next:0};const s=this.rx;
+      if(!s||idx!==s.next)throw new Error('sim: chunk order');s.buf.set(p.subarray(12,12+len),idx*52);s.got+=len;s.next++;
+      if(flag===2){if(s.got!==LB||s.total!==LB||layer>=NL)throw new Error('sim: bad write');this.layers[layer]=s.buf;this.rx=null}}}}
+
+class Board{constructor(link){this.link=link;this.wait=null;link.onPacket=p=>this.wait&&this.wait(p)}
+  collect(cmd,ms,fn){return new Promise((res,rej)=>{const t=setTimeout(()=>{this.wait=null;rej(new Error('the keyboard did not answer'))},ms);
+    this.wait=p=>{if(p[5]!==cmd)return;const r=fn(p);if(r!==undefined){clearTimeout(t);this.wait=null;res(r)}}})}
+  async info(){const w=this.collect(CMD_INFO,1500,p=>{let e=8;while(e<64&&p[e])e++;return new TextDecoder().decode(p.subarray(8,e))});await this.link.send(shortPacket(CMD_INFO,0));return w}
+  async readLayer(L){const ch=[];const w=this.collect(CMD_READ,2500,p=>{const c=parseBulk(p);if(c.param!==L)return;ch[c.idx]={...c,data:c.data.slice()};if(c.flag===2)return true});
+    await this.link.send(shortPacket(CMD_READ,L));await w;const out=new Uint8Array(LB);let off=0;
+    for(let i=0;i<ch.length;i++){const c=ch[i];if(!c||c.total!==LB)throw new Error('incomplete layer read');out.set(c.data,off);off+=c.len}
+    if(off!==LB)throw new Error('short layer read');return out}
+  async writeLayer(L,data){if(!(L>=0&&L<NL)||data.length!==LB)throw new Error('refusing bad write');
+    for(const p of bulkPackets(CMD_WRITE,L,data)){await this.link.send(p);await sleep(3)}
+    await sleep(40);const back=await this.readLayer(L);if(!eq(back,data))throw new Error('read-back did not match');return back}}
+
+// ================= Key actions (names from LDN's configurator) =================
+const HID={0x28:'Enter',0x29:'Esc',0x2A:'Bksp',0x2B:'Tab',0x2C:'Space',0x2D:'-',0x2E:'=',0x2F:'[',0x30:']',0x31:'\\',0x32:'ISO #',0x33:';',0x34:"'",0x35:'`',0x36:',',0x37:'.',0x38:'/',0x39:'Caps',
+ 0x46:'PrtSc',0x47:'ScrLk',0x48:'Pause',0x49:'Ins',0x4A:'Home',0x4B:'PgUp',0x4C:'Del',0x4D:'End',0x4E:'PgDn',0x4F:'→',0x50:'←',0x51:'↓',0x52:'↑',0x53:'NumLk',
+ 0x54:'KP /',0x55:'KP *',0x56:'KP −',0x57:'KP +',0x58:'KP Ent',0x62:'KP 0',0x63:'KP .',0x64:'ISO \\',0x65:'Menu',0x67:'KP =',
+ 0xE0:'Ctrl',0xE1:'Shift',0xE2:'Opt',0xE3:'Cmd',0xE4:'R Ctrl',0xE5:'R Shift',0xE6:'R Opt',0xE7:'R Cmd'};
+for(let i=0;i<26;i++)HID[4+i]=String.fromCharCode(65+i);
+for(let i=0;i<10;i++)HID[0x1E+i]=String((i+1)%10);
+for(let i=0;i<12;i++){HID[0x3A+i]='F'+(i+1);HID[0x68+i]='F'+(i+13)}
+for(let i=0;i<9;i++)HID[0x59+i]='KP '+(i+1);
+const HIDLONG={0xE0:'Left Control',0xE1:'Left Shift',0xE2:'Left Option / Alt',0xE3:'Left Command / Win',0xE4:'Right Control',0xE5:'Right Shift',0xE6:'Right Option / Alt',0xE7:'Right Command / Win'};
+const MEDIA={0xCD:'Play/ Pause',0xB5:'Next track',0xB6:'Prev track',0xB7:'Stop',0xB3:'Fast fwd',0xB4:'Rewind',0xE2:'Mute',0xE9:'Vol +',0xEA:'Vol −',0x6F:'Bright +',0x70:'Bright −',0xB8:'Eject',
+ 0x183:'Media app',0x18A:'Mail',0x192:'Calc',0x194:'My comp.',0x221:'Search',0x223:'Browser home',0x224:'Back',0x225:'Forward',0x226:'Stop page',0x227:'Refresh',0x22A:'Bookmarks'};
+const LAYER_NAMES=['Base','Fn'];
+// type -> [short legend, long name] from the LDN code decoder (strings 2000-2069, 4143-4192)
+function act(e){ // e = 4 bytes
+  const [t,a,b,c]=e,w=b|(c<<8);
+  switch(t){
+   case 0x00:return['▽','Transparent (uses the layer below)'];
+   case 0x01:return['✕','Disabled'];
+   case 0x02:return[HID[a]||'0x'+a.toString(16),(HIDLONG[a]||HID[a]||'HID 0x'+a.toString(16))];
+   case 0x03:{const m=a|(b<<8);return[MEDIA[m]||'Media '+m.toString(16),'Media: '+(MEDIA[m]||'0x'+m.toString(16))]}
+   case 0x05:return['L Click','Mouse: left click'];case 0x06:return['M Click','Mouse: middle click'];case 0x07:return['R Click','Mouse: right click'];
+   case 0x08:return['Wheel ↑','Mouse: scroll wheel up, '+a+' line(s) per step'];case 0x09:return['Wheel ↓','Mouse: scroll wheel down, '+a+' line(s) per step'];
+   case 0x0a:return['Mouse ↑','Mouse: pointer up '+a+' px'];case 0x0b:return['Mouse ↓','Mouse: pointer down '+a+' px'];
+   case 0x0c:return['Mouse ←','Mouse: pointer left '+a+' px'];case 0x0d:return['Mouse →','Mouse: pointer right '+a+' px'];
+   case 0x0e:return['Layer '+a,'Switch to function layer '+a];
+   case 0x0f:return[(b?'Open ':'Close ')+'L'+a,(b?'Open':'Close')+' function layer '+a];
+   case 0x10:return['Toggle L'+a,'Toggle function layer '+a+' on/off'];
+   case 0x11:return['Trig L'+a,'Switch to trigger layer '+a];
+   case 0x12:return['Macro '+a,'Run macro group '+a+(w?' from step '+w:' from the first step')];
+   case 0x13:return['Macro stop','Stop running macro'];
+   case 0x1b:return['BT reset','Bluetooth: reset all configuration, including MAC address'];
+   case 0x1c:return['BT clear','Bluetooth: delete all pairing information'];
+   case 0x1d:return['BT restart','Bluetooth: restart the Bluetooth module'];
+   case 0x1e:return['BT '+(a+1),'Bluetooth: switch to host '+(a+1)+' (channel '+a+')'];
+   case 0x1f:return['BT sleep','Bluetooth: enter sleep mode'];
+   case 0x20:return['BT hosts?','Bluetooth: type the number of paired hosts'];
+   case 0x21:return['BT ch?','Bluetooth: type the current host channel'];
+   case 0x22:return['BT MAC?','Bluetooth: type the paired host’s MAC address'];
+   case 0x23:return['Bat upd','Battery: update the voltage reading now'];
+   case 0x24:return['Bat %?','Battery: type the battery level'];
+   case 0x25:return['Bat V?','Battery: type the battery voltage'];
+   case 0x26:return['Reboot','Restart keyboard firmware immediately'];
+   case 0x27:return['BL ◀','Backlight: previous effect'];case 0x28:return['BL ▶','Backlight: next effect'];
+   case 0x29:return['BL fx '+a,'Backlight: switch to effect '+a];
+   case 0x2a:return['BL on','Backlight: on (all lights)'];case 0x2b:return['BL off','Backlight: off (all lights)'];case 0x2c:return['BL tog','Backlight: toggle on/off'];
+   case 0x35:return[a?'BL −':'BL +','Backlight: '+(a?'decrease':'increase')+' brightness'];
+   case 0x3a:return[a?'Speed −':'Speed +','Backlight: '+(a?'decrease':'increase')+' effect speed'];
+   case 0x39:return a?['BL undo','Backlight: restore effect after temporary switch']:['BL tmp '+b,'Backlight: temporarily switch to effect '+b];
+   case 0x37:return[['Rhythm off','Rhythm on','Rhythm tog'][Math.min(a,2)],'Music rhythm: '+['off','on','toggle'][Math.min(a,2)]];
+   case 0x2d:return['Amb'+a+' ◀','Ambient light group '+a+': previous effect'];case 0x2e:return['Amb'+a+' ▶','Ambient light group '+a+': next effect'];
+   case 0x2f:return['Amb'+a+' fx'+b,'Ambient light group '+a+': switch to effect '+b];
+   case 0x30:return['Amb'+a+' on','Ambient light group '+a+': effect on'];case 0x31:return['Amb'+a+' off','Ambient light group '+a+': effect off'];case 0x32:return['Amb'+a+' tog','Ambient light group '+a+': toggle effect'];
+   case 0x33:return['Ind'+a+' on','Indicator '+a+': turn on'];case 0x34:return['Ind'+a+' off','Indicator '+a+': turn off'];
+   case 0x36:return['IndAct'+a+(b?' on':' off'),'Indicator action '+a+': '+(b?'on':'off')];
+   case 0x38:{const k=['no key','left Win','right Win','both Win keys'][b>3?3:b];return[['Win unlk','Win lock','Win tog'][Math.min(a,2)],['Unlock','Lock','Toggle lock of'][Math.min(a,2)]+' '+k]}
+   default:return['?'+t.toString(16),'Unknown action type 0x'+t.toString(16)];
+  }}
+function describe(e){
+  const P=[...e.slice(0,4)],R=[...e.slice(4,8)],z=a=>a.every(x=>!x);
+  if(z(P)&&z(R))return{lab:'▽',long:'Transparent (uses the layer below)',kind:'trans'};
+  if(eq(P,R))return{lab:act(P)[0],long:act(P)[1],kind:P[0]<=3?'':'act'};
+  if(z(P)&&R[0]===0x0e)return{lab:'▽ ↩L'+R[1],long:'Transparent; on release go back to layer '+R[1]+' (part of a hold-for-layer key)',kind:'trans'};
+  if(P[0]===0x0e&&z(R))return{lab:'Fn ▸L'+P[1],long:'Fn: switch to layer '+P[1]+' on press (acts as hold-for-layer when that layer switches back on release)',kind:'act'};
+  if(z(R))return{lab:act(P)[0],long:act(P)[1]+' (on press)',kind:'act'};
+  if(z(P))return{lab:act(R)[0]+' ↑',long:act(R)[1]+' (on release)',kind:'act'};
+  return{lab:act(P)[0],long:'On press: '+act(P)[1]+'; on release: '+act(R)[1],kind:'act'};
+}
+const both=(t,a=0,b=0,c=0)=>[t,a,b,c,t,a,b,c];
+const press=(t,a=0,b=0,c=0)=>[t,a,b,c,0,0,0,0];
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const K=c=>({e:both(2,c),l:HID[c],t:HIDLONG[c]||''});
+const MED=m=>({e:both(3,m&255,m>>8),l:MEDIA[m]});
+// Categories in the bottom menu
+const CATS=[
+ {id:'basic',name:'Basic',groups:[
+   ['Letters',range(4,0x1D).map(K)],['Numbers',range(0x1E,0x27).map(K)],
+   ['Punctuation and editing',[0x29,0x2B,0x2C,0x28,0x2A,0x39,0x2D,0x2E,0x2F,0x30,0x31,0x33,0x34,0x35,0x36,0x37,0x38,0x32,0x64].map(K)],
+   ['Modifiers',range(0xE0,0xE7).map(K)],
+   ['Function keys',range(0x3A,0x45).map(K).concat(range(0x68,0x73).map(K))],
+   ['Navigation',[0x52,0x51,0x50,0x4F,0x4A,0x4D,0x4B,0x4E,0x49,0x4C,0x46,0x47,0x48,0x65].map(K)],
+   ['Keypad',[...range(0x59,0x62),0x63,0x54,0x55,0x56,0x57,0x58,0x67,0x53].map(K)]]},
+ {id:'media',name:'Media',groups:[['Playback and volume',[0xCD,0xB5,0xB6,0xB7,0xB3,0xB4,0xE2,0xE9,0xEA,0xB8].map(MED)],['Display',[0x6F,0x70].map(MED)],['Apps and browser',[0x183,0x18A,0x192,0x194,0x221,0x223,0x224,0x225,0x226,0x227,0x22A].map(MED)]]},
+ {id:'mouse',name:'Mouse',param:{label:'Amount (lines or pixels per step)',min:1,max:255,def:3},groups:[['Buttons',[{e:both(5),l:'Left click'},{e:both(6),l:'Middle click'},{e:both(7),l:'Right click'}]],
+   ['Wheel and pointer',[[8,'Wheel ↑'],[9,'Wheel ↓'],[0x0a,'Mouse ↑'],[0x0b,'Mouse ↓'],[0x0c,'Mouse ←'],[0x0d,'Mouse →']].map(([t,l])=>({p:v=>both(t,v),l}))]]},
+ {id:'layers',name:'Layers',param:{label:'Layer',min:0,max:7,def:1},groups:[
+   ['Basics',[{e:[0,0,0,0,0,0,0,0],l:'▽ Transparent',t:'Uses the key from the layer below'},{e:both(1),l:'✕ Disabled',t:'Does nothing'}]],
+   ['Function layers',[{mo:true,l:'Hold for layer',t:'Like the Fn key: layer is active while held (writes this key on two layers)'},{p:v=>press(0x0e,v,1),l:'Switch to layer',t:'Stays on that layer'},{p:v=>both(0x10,v),l:'Toggle layer',t:'Turns the layer on or off'},{p:v=>both(0x0f,v,1),l:'Open layer'},{p:v=>both(0x0f,v,0),l:'Close layer'}]],
+   ['Trigger layers',[{p:v=>press(0x11,v),l:'Switch trigger layer'}]]]},
+ {id:'macro',name:'Macro',param:{label:'Macro group (0–99)',min:0,max:99,def:0},note:'Macros themselves are made in LDN’s macro editor and stored on the keyboard. This app can assign them to keys but can’t edit them yet.',groups:[['Macros',[{p:v=>press(0x12,v),l:'Run macro'},{e:press(0x13),l:'Stop macro'}]]]},
+ {id:'bt',name:'Bluetooth',groups:[['Switch host',range(0,7).map(c=>({e:press(0x1e,c),l:'BT host '+(c+1)}))],
+   ['Bluetooth module',[{e:press(0x1f),l:'BT sleep'},{e:press(0x1d),l:'BT restart'},{e:press(0x1c),l:'⚠ Delete pairings',warn:'Pressing this key will delete every Bluetooth pairing. All hosts must be paired again.'},{e:press(0x1b),l:'⚠ Reset BT config',warn:'Pressing this key resets all Bluetooth settings including the MAC address and deletes every pairing.'}]],
+   ['Type info',[{e:press(0x20),l:'Type host count'},{e:press(0x21),l:'Type host channel'},{e:press(0x22),l:'Type host MAC'}]]]},
+ {id:'system',name:'System',groups:[['Battery',[{e:press(0x23),l:'Update battery'},{e:press(0x24),l:'Type battery %'},{e:press(0x25),l:'Type battery V'}]],
+   ['Firmware',[{e:press(0x26),l:'Restart keyboard'}]],
+   ['Win key lock',[0,1,2].flatMap(a=>[[3,'both'],[1,'left'],[2,'right']].map(([b,n])=>({e:press(0x38,a,b),l:['Unlock','Lock','Toggle'][a]+' '+n+' Win'})))]]},
+ {id:'special',name:'Any',groups:[]},
+];
+
+// Jris65 physical layout: [slot,x,y,w,position,style]
+const LAYOUT=[];
+(()=>{const P=(s,x,y,w,n,st='')=>LAYOUT.push([s,x,y,w,n,st]);
+ P(0,0,0,1,'Esc','accent');'1234567890-='.split('').forEach((n,i)=>P(1+i,1+i,0,1,n));P(13,13,0,2,'Bksp','mod');P(14,15,0,1,'Del','mod');
+ P(15,0,1,1.5,'Tab','mod');'QWERTYUIOP[]'.split('').forEach((n,i)=>P(16+i,1.5+i,1,1,n));P(28,13.5,1,1.5,'\\');P(29,15,1,1,'PgUp','mod');
+ P(30,0,2,1.75,'Caps','mod');"ASDFGHJKL;'".split('').forEach((n,i)=>P(31+i,1.75+i,2,1,n));P(42,12.75,2,2.25,'Enter','accent');P(43,15,2,1,'PgDn','mod');
+ P(44,0,3,2.25,'Shift','mod');'ZXCVBNM,./'.split('').forEach((n,i)=>P(45+i,2.25+i,3,1,n));P(55,12.25,3,1.75,'R Shift','mod');P(56,14,3,1,'↑','mod');P(57,15,3,1,'End','mod');
+ P(58,0,4,1.25,'Ctrl','mod');P(59,1.25,4,1.25,'Opt','mod');P(60,2.5,4,1.25,'Cmd','mod');P(61,3.75,4,6.25,'Space');P(62,10,4,1.25,'R1','mod');P(63,11.25,4,1.25,'R2','mod');P(64,13,4,1,'←','mod');P(65,14,4,1,'↓','mod');P(66,15,4,1,'→','mod');
+})();
+const posName=s=>LAYOUT.find(l=>l[0]===s)[4];
+
+// ================= State + UI =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let board=null,demo=false,layer=0,sel=null,cat='basic',pane='keymap',busy=false,connecting=false,view='configure';
+let cur=Array(NL).fill(null),orig=Array(NL).fill(null);const undo=[],params={};
+const prefs=(()=>{try{return JSON.parse(localStorage.getItem('ldnkm')||'{}')}catch{return{}}})();
+const savePrefs=()=>{try{localStorage.setItem('ldnkm',JSON.stringify(prefs))}catch{}};
+const slot=(L,s)=>[...cur[L].slice(s*8,s*8+8)];
+function msg(t,c=''){const m=$('msg');m.textContent=t;m.className=c}
+const used=L=>cur[L]&&cur[L].some(x=>x);
+
+function buildKb(el,click){const tag=click?'button':'div';el.innerHTML=LAYOUT.map(([s,x,y,w,n,st])=>`<${tag} class="key ${st}" data-slot="${s}" style="left:${x/16*100}%;top:${y/5*100}%;width:${w/16*100}%;height:20%"><span class="cap"><span class="face"><span class="lab"></span></span></span></${tag}>`).join('');
+  if(click)el.querySelectorAll('.key').forEach(k=>k.onclick=()=>{sel=+k.dataset.slot;render()})}
+
+function renderLayerbar(){
+  $('layerbar').innerHTML='<span>LAYER</span>'+range(0,NL-1).map(L=>`<button data-l="${L}" aria-pressed="${L===layer}" class="${used(L)?'used':''}" aria-label="Layer ${L}">${L}</button>`).join('')+`<span class="lname">${esc(LAYER_NAMES[layer]?'Layer '+layer+' · '+LAYER_NAMES[layer]:'Layer '+layer+(used(layer)?'':' · empty'))}</span>`;
+  $('layerbar').querySelectorAll('button').forEach(b=>b.onclick=()=>{layer=+b.dataset.l;render()});
+}
+function renderKb(){
+  document.querySelectorAll('#kb .key').forEach(k=>{const s=+k.dataset.slot,base=LAYOUT.find(l=>l[0]===s)[5];
+    if(!cur[layer]){k.className='key '+base;k.querySelector('.lab').textContent=posName(s);k.setAttribute('aria-label',posName(s));return}
+    const e=slot(layer,s),d=describe(e),ch=!eq(e,[...orig[layer].slice(s*8,s*8+8)]);
+    k.querySelector('.lab').textContent=d.lab;k.className=`key ${base} ${d.kind}${ch?' changed':''}${s===sel?' sel':''}`;
+    k.setAttribute('aria-label',`${posName(s)}: ${d.long}${ch?' (changed)':''}`);k.setAttribute('aria-pressed',String(s===sel))})}
+function renderInfo(){
+  if(!cur[layer]){$('selinfo').textContent=board?'':'Connect your keyboard, or try the demo.';return}
+  if(sel===null){$('selinfo').textContent='Click a key to change it.';return}
+  const e=slot(layer,sel),d=describe(e);
+  $('selinfo').innerHTML=`<b>${esc(posName(sel))}</b> on layer ${layer}: ${esc(d.long)}`+(prefs.raw?` <code>${e.map(x=>x.toString(16).padStart(2,'0')).join(' ')}</code>`:'');
+}
+function renderMenu(){
+  $('pane').classList.toggle('nomenu',pane==='saveload');
+  if(pane==='saveload'){$('menu').innerHTML='';$('menu').hidden=true;return}
+  $('menu').hidden=false;
+  $('menu').innerHTML=CATS.map(c=>`<button data-c="${c.id}" aria-current="${c.id===cat}">${esc(c.name)}</button>`).join('');
+  $('menu').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;render()})}
+function itemEntry(it,c){if(it.e)return it.e;if(it.p)return it.p(params[c.id]??c.param.def);return null}
+function renderCodes(){
+  const box=$('codes');
+  if(pane==='saveload'){box.innerHTML=`<div class="panel">
+    <h2>Save + Load</h2><p>Backups use the same .Fl_Cfg format as LDN's Windows tool, one file per layer. "All layers" saves one .json file with every layer.</p>
+    <div class="rowbtns"><button class="btn" id="b-exp1" ${board?'':'disabled'}>Download layer ${layer}</button><button class="btn" id="b-expall" ${board?'':'disabled'}>Download all layers</button></div>
+    <div class="rowbtns"><button class="btn" id="b-imp" ${board&&!busy?'':'disabled'}>Load file into keyboard…</button></div>
+    <h2>Undo</h2><p>These write earlier values back to the keyboard.</p>
+    <div class="rowbtns"><button class="btn" id="b-undo" ${board&&!busy&&undo.length?'':'disabled'}>Undo last change</button><button class="btn" id="b-revkey" ${board&&!busy&&sel!==null&&cur[layer]&&!eq(slot(layer,sel),[...orig[layer].slice(sel*8,sel*8+8)])?'':'disabled'}>Put selected key back</button><button class="btn" id="b-revall" ${board&&!busy&&cur.some((c,L)=>c&&!eq(c,orig[L]))?'':'disabled'}>Revert everything since connecting</button></div></div>`;
+    bindSaveLoad();return}
+  const c=CATS.find(x=>x.id===cat),curE=sel!==null&&cur[layer]?slot(layer,sel):null,off=!board||busy||sel===null;
+  let h='';
+  if(c.note)h+=`<p class="note">${esc(c.note)}</p>`;
+  if(c.param)h+=`<label class="param">${esc(c.param.label)} <input type="number" id="pv" min="${c.param.min}" max="${c.param.max}" value="${params[c.id]??c.param.def}"></label>`;
+  if(c.id==='special'){
+    h+=`<h3>Raw 8 bytes</h3><p class="note">Press action (4 bytes) then release action (4 bytes), in hex. For experts: wrong values can make a key do nothing until you change it back.</p>
+      <div class="raw"><input id="rawin" placeholder="02 04 00 00 02 04 00 00" spellcheck="false" autocomplete="off" value="${curE?curE.map(x=>x.toString(16).padStart(2,'0')).join(' '):''}"><button class="btn" id="rawset" ${off?'disabled':''}>Assign</button></div>
+      <h3>Keyboard code by number</h3><div class="raw"><input id="hidin" placeholder="HID hex, e.g. 2c" spellcheck="false" autocomplete="off" style="width:180px"><button class="btn" id="hidset" ${off?'disabled':''}>Assign</button></div>`;
+  }
+  c.groups.forEach(([gname,items],gi)=>{
+    h+=`<h3>${esc(gname)}</h3><div class="grid">`+items.map((it,i)=>{
+      const e=it.mo?null:itemEntry(it,c);const isCur=curE&&e&&eq(curE,e);
+      return`<button class="kc${(it.l||'').length>9?' w2':''}${isCur?' cur':''}${it.warn?' warn':''}" data-g="${gi}" data-i="${i}" title="${esc(it.t||(e?describe(e).long:''))}" ${off?'disabled':''}>${esc(it.l)}</button>`}).join('')+'</div>';
+  });
+  box.innerHTML=h;
+  const pv=$('pv');if(pv)pv.onchange=()=>{const v=Math.max(c.param.min,Math.min(c.param.max,parseInt(pv.value)||0));pv.value=v;params[c.id]=v;renderCodes()};
+  box.querySelectorAll('.kc').forEach(b=>b.onclick=async()=>{const it=c.groups[+b.dataset.g][1][+b.dataset.i];
+    if(it.mo)return holdForLayer(params[c.id]??c.param.def);
+    if(it.warn&&!await ask('Assign a destructive action?',it.warn+' Assign it anyway?'))return;
+    assign([[layer,sel,itemEntry(it,c)]])});
+  if($('rawset'))$('rawset').onclick=()=>{const v=$('rawin').value.trim().split(/[\s,]+/).map(x=>parseInt(x,16));if(v.length!==8||v.some(x=>!(x>=0&&x<=255))){msg('Enter exactly 8 hex bytes.','err');return}assign([[layer,sel,v]])};
+  if($('hidset'))$('hidset').onclick=()=>{const v=parseInt($('hidin').value.trim().replace(/^0x/i,''),16);if(!(v>=4&&v<=0xE7)){msg('Enter a HID code between 04 and E7.','err');return}assign([[layer,sel,both(2,v)]])};
+}
+function render(){renderLayerbar();renderKb();renderInfo();renderMenu();renderCodes();
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.pane===pane)));
+  $('connect').hidden=!!board;$('demo').hidden=!!board;$('disconnect').hidden=!board;
+  $('connect').disabled=$('demo').disabled=connecting;$('disconnect').disabled=busy;
+  if(view==='tester')renderTester()}
+
+function ask(title,body){return new Promise(res=>{const d=$('dlg');$('dlgt').textContent=title;$('dlgb').textContent=body;
+  $('dlgyes').onclick=()=>{d.close();res(true)};$('dlgno').onclick=()=>{d.close();res(false)};d.oncancel=()=>res(false);d.showModal()})}
+
+// changes: [[layer, slot, 8 bytes], ...]
+async function assign(changes,{record=true}={}){
+  if(!board||busy||!changes.length)return false;
+  changes=changes.filter(([L,s,e])=>!eq(slot(L,s),e));if(!changes.length)return true;
+  for(const [L,s] of changes){const d=describe(slot(L,s));
+    if(record&&L===0&&slot(0,s)[0]===0x0e){const n=LAYOUT.filter(([k])=>slot(0,k)[0]===0x0e).length;
+      if(n<=1&&!await ask('Replace your only Fn key?','Without it you can’t reach layer 1 (F-keys, volume, Bluetooth host keys) from the keyboard. You can put it back here at any time.'))return false}
+    if(record&&d.kind==='act'&&slot(L,s)[0]!==0x0e&&eq(slot(L,s),[...orig[L].slice(s*8,s*8+8)])&&!await ask('Replace a special key?',`${posName(s)} on layer ${L} is “${d.long}”. Undo can put it back.`))return false}
+  const before=changes.map(([L,s])=>[L,s,slot(L,s)]);
+  const layers=[...new Set(changes.map(c=>c[0]))];
+  const b=board;let ok=false;busy=true;render();msg('Saving to keyboard…');
+  try{for(const L of layers){const next=cur[L].slice();changes.filter(c=>c[0]===L).forEach(([,s,e])=>next.set(e,s*8));const back=await b.writeLayer(L,next);if(board!==b)throw new Error('keyboard disconnected');cur[L]=back}
+    ok=true;
+    if(record)undo.push(before);
+    const [L0,s0,e0]=changes[0];msg(`Saved: ${posName(s0)} → ${describe(e0).long}`,'ok');
+    if(record&&prefs.fast&&L0===layer){const i=LAYOUT.findIndex(l=>l[0]===sel);sel=LAYOUT[(i+1)%LAYOUT.length][0]}
+  }catch(err){msg('Save failed: '+err.message+'. Try again or reconnect.','err');if(board===b)for(const L of layers){try{cur[L]=await b.readLayer(L)}catch{}}}
+  busy=false;render();return ok}
+async function holdForLayer(T){
+  if(sel===null)return;
+  if(T===layer){msg('Pick a layer other than the one you are on.','err');return}
+  const tgt=slot(T,sel);
+  if(tgt.some(x=>x)&&!await ask(`Overwrite ${posName(sel)} on layer ${T}?`,`A hold-for-layer key also needs the same key on layer ${T} to switch back on release. That key currently does: ${describe(tgt).long}.`))return;
+  assign([[layer,sel,press(0x0e,T,1)],[T,sel,[0,0,0,0,0x0e,layer,0,0]]]);
+}
+
+function resetState(){board=null;busy=false;cur=Array(NL).fill(null);orig=Array(NL).fill(null);undo.length=0;sel=null;$('devname').textContent='No keyboard';$('dot').className='dot'}
+async function start(link,isDemo){
+  if(board||connecting)return;connecting=true;render();
+  try{msg(isDemo?'Starting demo…':'Reading keyboard…');await link.open();board=new Board(link);demo=isDemo;
+    const name=await board.info();
+    for(let L=0;L<NL;L++){cur[L]=await board.readLayer(L);orig[L]=cur[L].slice()}
+    undo.length=0;sel=null;
+    $('devname').innerHTML=`${esc(name)} <small>${isDemo?'demo':'USB'}</small>`;$('dot').className='dot '+(isDemo?'demo':'on');
+    msg(isDemo?'Demo loaded with a copy of the JRIS65 layout.':'All 8 layers read. Tip: download a backup in Save + Load first.','ok');
+  }catch(err){resetState();msg('Could not connect: '+err.message+(isDemo?'':'. Unplug and replug the keyboard, then try again.'),'err');try{await link.close()}catch{}}
+  connecting=false;render()}
+async function disconnect(){if(busy)return;const b=board;resetState();if(b)await b.link.close();msg('Disconnected.');render()}
+
+function download(name,bytes,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+const today=()=>new Date().toLocaleDateString('en-CA');
+function bindSaveLoad(){
+  $('b-exp1').onclick=()=>{download(`jris65-layer${layer}-${today()}.Fl_Cfg`,new Uint8Array([...MAGIC,...cur[layer]]),'application/octet-stream');msg('Layer '+layer+' downloaded.','ok')};
+  $('b-expall').onclick=()=>{download(`jris65-all-layers-${today()}.json`,JSON.stringify({format:'ldn-keymap',device:'0483:2020',layers:cur.map(c=>btoa(String.fromCharCode(...c)))},null,1),'application/json');msg('All layers downloaded.','ok')};
+  $('b-imp').onclick=()=>$('importfile').click();
+  $('b-undo').onclick=async()=>{const u=undo[undo.length-1];if(!u)return;layer=u[0][0];sel=u[0][1];if(await assign(u,{record:false})){undo.pop();msg('Undone.','ok');render()}};
+  $('b-revkey').onclick=()=>assign([[layer,sel,[...orig[layer].slice(sel*8,sel*8+8)]]]);
+  $('b-revall').onclick=async()=>{if(!await ask('Revert everything?','Every layer goes back to how it was when you connected.'))return;
+    const b=board;busy=true;render();msg('Reverting…');try{for(let L=0;L<NL;L++)if(!eq(cur[L],orig[L]))cur[L]=await b.writeLayer(L,orig[L].slice());undo.length=0;msg('Reverted and verified.','ok')}catch(err){msg('Revert failed: '+err.message,'err')}busy=false;render()};
+}
+$('importfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!board||busy)return;
+  if(f.size>200000){msg('That file is too big to be a layer backup.','err');return}
+  const buf=new Uint8Array(await f.arrayBuffer());let plan=[];
+  if(/\.json$/i.test(f.name)){try{const j=JSON.parse(new TextDecoder().decode(buf));if(j.format!=='ldn-keymap'||!Array.isArray(j.layers))throw 0;
+      plan=j.layers.map((s,L)=>[L,b64(s)]).filter(([L,d])=>L<NL&&d.length===LB);if(!plan.length)throw 0}catch{msg('That .json is not an LDN Keymap backup.','err');return}}
+  else{let d=buf;if(d.length===LB+4&&MAGIC.every((m,i)=>d[i]===m))d=d.slice(4);if(d.length!==LB){msg('That file is not a layer backup (wrong size).','err');return}plan=[[layer,d]]}
+  if(!await ask('Load into the keyboard?',plan.length>1?`${f.name} replaces all ${plan.length} layers.`:`${f.name} replaces everything on layer ${plan[0][0]}.`))return;
+  const b=board;busy=true;render();msg('Writing…');try{for(const [L,d] of plan)if(!eq(cur[L],d))cur[L]=await b.writeLayer(L,d);undo.length=0;msg('Loaded and verified.','ok')}catch(err){msg('Load failed: '+err.message,'err')}busy=false;render()};
+
+// ---- Key tester ----
+const CODE2HID={Enter:0x28,Escape:0x29,Backspace:0x2A,Tab:0x2B,Space:0x2C,Minus:0x2D,Equal:0x2E,BracketLeft:0x2F,BracketRight:0x30,Backslash:0x31,Semicolon:0x33,Quote:0x34,Backquote:0x35,Comma:0x36,Period:0x37,Slash:0x38,CapsLock:0x39,
+  PrintScreen:0x46,ScrollLock:0x47,Pause:0x48,Insert:0x49,Home:0x4A,PageUp:0x4B,Delete:0x4C,End:0x4D,PageDown:0x4E,ArrowRight:0x4F,ArrowLeft:0x50,ArrowDown:0x51,ArrowUp:0x52,IntlBackslash:0x64,ContextMenu:0x65,
+  ControlLeft:0xE0,ShiftLeft:0xE1,AltLeft:0xE2,MetaLeft:0xE3,ControlRight:0xE4,ShiftRight:0xE5,AltRight:0xE6,MetaRight:0xE7};
+for(let i=0;i<26;i++)CODE2HID['Key'+String.fromCharCode(65+i)]=4+i;
+for(let i=0;i<10;i++)CODE2HID['Digit'+((i+1)%10)]=0x1E+i;
+for(let i=1;i<=24;i++)CODE2HID['F'+i]=i<=12?0x39+i:0x67+(i-12);
+const tested=new Set();
+const testerLayer=()=>cur[0]||DEFAULT_L0;
+function testerSlots(code){const h=CODE2HID[code],d=testerLayer();if(h===undefined)return[];return LAYOUT.filter(([s])=>d[s*8]===2&&d[s*8+1]===h).map(l=>l[0])}
+function renderTester(){document.querySelectorAll('#tkb .key').forEach(k=>{const s=+k.dataset.slot,base=LAYOUT.find(l=>l[0]===s)[5];
+  const d=testerLayer();k.querySelector('.lab').textContent=describe([...d.slice(s*8,s*8+8)]).lab;k.className=`key ${base}${tested.has(s)?' hit':''}`});$('tinfo').textContent=`${tested.size} of ${LAYOUT.length} keys tested.`+(cur[0]?'':' Showing the factory JRIS65 layout; connect to use your own.')}
+addEventListener('keydown',e=>{if(view!=='tester'||(e.metaKey&&e.key!=='Meta'))return;e.preventDefault();const ss=testerSlots(e.code);ss.forEach(s=>{tested.add(s);const k=document.querySelector(`#tkb .key[data-slot="${s}"]`);k&&k.classList.add('down','hit')});$('tinfo').textContent=`${tested.size} of ${LAYOUT.length} keys tested. Last: ${e.code}`},true);
+addEventListener('keyup',e=>{if(view!=='tester')return;e.preventDefault();testerSlots(e.code).forEach(s=>{const k=document.querySelector(`#tkb .key[data-slot="${s}"]`);k&&k.classList.remove('down')})},true);
+$('treset').onclick=()=>{tested.clear();renderTester()};
+
+// ---- wiring ----
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b?'page':'false'));
+  ['configure','tester','settings'].forEach(v=>$('v-'+v).hidden=v!==view);if(view==='tester')renderTester()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{pane=b.dataset.pane;render()});
+for(const [id,k] of [['s-fast','fast'],['s-raw','raw']]){const el=$(id);el.setAttribute('aria-checked',String(!!prefs[k]));el.onclick=()=>{prefs[k]=!prefs[k];el.setAttribute('aria-checked',String(prefs[k]));savePrefs();render()}}
+$('connect').onclick=async()=>{
+  if(!('hid' in navigator)){$('nohid').hidden=false;return}
+  try{const devs=await navigator.hid.requestDevice({filters:[{vendorId:VID,productId:PID,usagePage:UPAGE}]});
+    const dev=devs.find(d=>d.collections.some(c=>c.usagePage===UPAGE));if(!dev){msg('No keyboard picked.');return}
+    start(new HidLink(dev),false)}catch(err){msg('Could not open the keyboard: '+err.message,'err')}};
+$('demo').onclick=()=>start(new SimLink(),true);
+$('disconnect').onclick=disconnect;
+addEventListener('keydown',e=>{if(view==='configure'&&sel!==null&&e.key==='Escape'&&!e.target.closest('input,dialog')){sel=null;render()}});
+if(!('hid' in navigator))$('nohid').hidden=false;
+else{navigator.hid.addEventListener('disconnect',e=>{if(board&&!demo&&board.link.dev===e.device){const mid=busy;resetState();msg(mid?'Keyboard unplugged during a save. Plug it back in and reconnect to check the keys.':'Keyboard unplugged.','err');render()}});
+  navigator.hid.getDevices().then(ds=>{const d=ds.find(x=>x.productId===PID&&x.collections.some(c=>c.usagePage===UPAGE));if(d&&!board)start(new HidLink(d),false)}).catch(()=>{})}
+addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
+buildKb($('kb'),true);buildKb($('tkb'),false);render();
+window.__ldn={get cur(){return cur},get orig(){return orig},bulkPackets,describe,act};
+}
+</script>
+</body>
+</html>

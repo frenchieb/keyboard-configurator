@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jris65 key tester</title>
+<style>
+  :root { --bg:#16181d; --panel:#1f2229; --key:#2b2f38; --line:#3a3f4b; --text:#e6e8ec; --mute:#8a90a0;
+          --ok:#2f9e6b; --s:min(48px, calc((100vw - 48px - 28px - 90px) / 16)); --g:min(6px, calc(var(--s) / 8)); --down:#4f8cff; --warn:#e0a526; --bad:#e5534b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, system-ui, sans-serif; padding:24px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p.sub { margin:0 0 18px; color:var(--mute); max-width:900px; }
+  .kb { display:inline-flex; flex-direction:column; gap:var(--g); background:var(--panel); padding:14px; border-radius:12px; }
+  .row { display:flex; gap:var(--g); }
+  .k { --u:1; width:calc(var(--u) * var(--s) + (var(--u) - 1) * var(--g)); height:var(--s); background:var(--key);
+       border:1px solid var(--line); border-radius:7px; display:flex; flex-direction:column; justify-content:space-between;
+       padding:3px 5px; font-size:clamp(9px, calc(var(--s) / 4), 12px); overflow:hidden; position:relative; transition:background .08s; user-select:none; }
+  .k .n { position:absolute; right:5px; bottom:3px; font-size:10px; color:var(--mute); font-variant-numeric:tabular-nums; }
+  .k.tested { background:#1f3b2f; border-color:var(--ok); }
+  .k.down { background:var(--down); border-color:#9bbcff; }
+  .k.chatter { box-shadow:0 0 0 2px var(--warn) inset; }
+  .k.stuck { box-shadow:0 0 0 2px var(--bad) inset; }
+  .spacer { visibility:hidden; }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:18px; max-width:1100px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } body { padding:16px; } }
+  .card { background:var(--panel); border-radius:12px; padding:14px; }
+  .card h2 { font-size:13px; margin:0 0 8px; color:var(--mute); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .stats { display:flex; gap:22px; flex-wrap:wrap; }
+  .stat b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--mute); font-size:12px; }
+  ul { margin:0; padding-left:18px; } li { margin:2px 0; }
+  #log { height:220px; overflow:auto; font:12px ui-monospace, Menlo, monospace; color:var(--mute); white-space:pre; }
+  .legend { display:flex; gap:14px; margin-top:10px; color:var(--mute); font-size:12px; flex-wrap:wrap; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  button { background:var(--key); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 12px; cursor:pointer; }
+  .extra { color:var(--mute); font-size:12px; margin-top:8px; }
+  input#type { width:100%; margin-top:10px; background:var(--key); border:1px solid var(--line); color:var(--text);
+               border-radius:7px; padding:8px; font:14px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<h1>Jris65 key tester</h1>
+<p class="sub">Click on this page once, then press every key a few times, slowly and then quickly. Keys turn green once seen.
+An amber ring means a double-fire (chatter): the key sent a second press within 40&nbsp;ms of releasing. A red ring means a press with no release.
+Mac quirks: Caps Lock sends a press when it turns on and a release when it turns off. While ⌘ is held, macOS hides other keys' releases. Fn and media keys never reach a web page.</p>
+
+<div class="card" id="guide" style="max-width:1100px;margin-bottom:14px;border:1px solid var(--down)">
+  <h2>Guided check</h2>
+  <div id="gPrompt" style="font-size:16px;margin-bottom:8px">Press <b>Start</b>. Each step names one physical key on your board. Press that key 10 times, then click <b>Next</b>, even if nothing showed up.</div>
+  <div id="gGot" style="color:var(--mute);margin-bottom:10px;font-variant-numeric:tabular-nums"></div>
+  <button id="gStart">Start</button> <button id="gNext" disabled>Next key</button>
+  <div id="gTable" style="margin-top:10px;font-size:13px"></div>
+</div>
+<div class="kb" id="kb"></div>
+<div class="legend">
+  <span><i class="sw" style="background:var(--down)"></i>held</span>
+  <span><i class="sw" style="background:#1f3b2f;border:1px solid var(--ok)"></i>tested</span>
+  <span><i class="sw" style="border:2px solid var(--warn)"></i>chatter</span>
+  <span><i class="sw" style="border:2px solid var(--bad)"></i>no release seen</span>
+  <button id="reset">Reset</button>
+</div>
+<div class="extra" id="extra"></div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Summary</h2>
+    <div class="stats">
+      <div class="stat"><b id="sTested">0</b><span>keys tested</span></div>
+      <div class="stat"><b id="sUntested">0</b><span>not yet pressed</span></div>
+      <div class="stat"><b id="sChatter">0</b><span>chatter events</span></div>
+      <div class="stat"><b id="sPresses">0</b><span>total presses</span></div>
+    </div>
+    <h2 style="margin-top:14px">Problems</h2>
+    <ul id="problems"><li style="color:var(--mute)">None yet</li></ul>
+    <h2 style="margin-top:14px">Typing test</h2>
+    <div style="color:var(--mute);font-size:12px">Type a sentence here. Dropped or doubled letters show up quickly.</div>
+    <input id="type" placeholder="the quick brown fox jumps over the lazy dog" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="card">
+    <h2>Event log</h2>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+const U = (code, label, u=1) => ({code, label, u});
+const LAYOUT = [
+  [U('Escape','Esc'),U('Digit1','1'),U('Digit2','2'),U('Digit3','3'),U('Digit4','4'),U('Digit5','5'),U('Digit6','6'),U('Digit7','7'),U('Digit8','8'),U('Digit9','9'),U('Digit0','0'),U('Minus','-'),U('Equal','='),U('Backspace','⌫',2),U('Delete','Del')],
+  [U('Tab','Tab',1.5),U('KeyQ','Q'),U('KeyW','W'),U('KeyE','E'),U('KeyR','R'),U('KeyT','T'),U('KeyY','Y'),U('KeyU','U'),U('KeyI','I'),U('KeyO','O'),U('KeyP','P'),U('BracketLeft','['),U('BracketRight',']'),U('Backslash','\\',1.5),U('PageUp','PgUp')],
+  [U('CapsLock','Caps',1.75),U('KeyA','A'),U('KeyS','S'),U('KeyD','D'),U('KeyF','F'),U('KeyG','G'),U('KeyH','H'),U('KeyJ','J'),U('KeyK','K'),U('KeyL','L'),U('Semicolon',';'),U('Quote',"'"),U('Enter','Enter',2.25),U('PageDown','PgDn')],
+  [U('ShiftLeft','Shift',2.25),U('KeyZ','Z'),U('KeyX','X'),U('KeyC','C'),U('KeyV','V'),U('KeyB','B'),U('KeyN','N'),U('KeyM','M'),U('Comma',','),U('Period','.'),U('Slash','/'),U('ShiftRight','Shift',1.75),U('ArrowUp','↑'),U('End','End')],
+  [U('ControlLeft','Ctrl',1.25),U('AltLeft','⌥',1.25),U('MetaLeft','⌘',1.25),U('Space','',6.25),U('MetaRight','⌘'),U('AltRight','⌥'),U('ControlRight','Ctrl'),U('ArrowLeft','←'),U('ArrowDown','↓'),U('ArrowRight','→')],
+];
+const CHATTER_MS = 40;
+const state = {};          // code -> {presses, downs, ups, chatter, lastUp, isDown, downAt, minGap}
+const events = [];
+const t0 = performance.now();
+const els = {};
+const kb = document.getElementById('kb');
+const known = new Set();
+
+for (const row of LAYOUT) {
+  const r = document.createElement('div'); r.className = 'row';
+  for (const k of row) {
+    const d = document.createElement('div'); d.className = 'k'; d.style.setProperty('--u', k.u);
+    d.innerHTML = `<span>${k.label}</span><span class="n"></span>`; d.title = k.code;
+    r.appendChild(d); els[k.code] = d; known.add(k.code);
+  }
+  kb.appendChild(r);
+}
+
+const S = c => state[c] ??= {presses:0, downs:0, ups:0, chatter:0, lastUp:null, isDown:false, downAt:null, minGap:Infinity, repeats:0};
+const logEl = document.getElementById('log');
+function log(line) { logEl.textContent = line + '\n' + logEl.textContent.slice(0, 20000); }
+
+function onDown(e) {
+  if (e.target.id !== 'type') e.preventDefault();
+  const t = performance.now() - t0, c = e.code || `key:${e.key}`, s = S(c);
+  if (e.repeat) { s.repeats++; return; }
+  let flag = '';
+  if (s.isDown) flag = ' (second press without a release)';
+  if (s.lastUp !== null) {
+    const gap = t - s.lastUp; s.minGap = Math.min(s.minGap, gap);
+    if (gap < CHATTER_MS) { s.chatter++; flag = ` CHATTER: ${gap.toFixed(1)} ms after release`; }
+  }
+  s.downs++; s.presses++; s.isDown = true; s.downAt = t;
+  events.push({t:+t.toFixed(1), type:'down', code:c, key:e.key});
+  log(`${(t/1000).toFixed(3)}s  ↓ ${c.padEnd(14)} ${JSON.stringify(e.key)}${flag}`);
+  render(c);
+}
+function onUp(e) {
+  if (e.target.id !== 'type') e.preventDefault();
+  const t = performance.now() - t0, c = e.code || `key:${e.key}`, s = S(c);
+  const held = s.downAt !== null ? t - s.downAt : null;
+  s.ups++; s.isDown = false; s.lastUp = t;
+  events.push({t:+t.toFixed(1), type:'up', code:c, held: held && +held.toFixed(1)});
+  log(`${(t/1000).toFixed(3)}s  ↑ ${c.padEnd(14)} held ${held === null ? '?' : held.toFixed(0) + ' ms'}`);
+  // macOS drops other keys' keyup while Cmd is held; clear them when Cmd is released
+  if (c.startsWith('Meta')) for (const [k, v] of Object.entries(state)) if (v.isDown && !k.startsWith('Meta')) { v.isDown = false; v.ups++; render(k); }
+  render(c);
+}
+window.addEventListener('keydown', onDown, true);
+window.addEventListener('keyup', onUp, true);
+window.addEventListener('blur', () => { for (const [k, v] of Object.entries(state)) if (v.isDown) { v.isDown = false; render(k); } });
+
+function render(c) {
+  let el = els[c];
+  if (!el && !known.has(c)) { known.add(c); renderExtra(); }
+  el = els[c];
+  const s = state[c];
+  if (el && s) {
+    el.classList.toggle('down', s.isDown);
+    el.classList.toggle('tested', s.presses > 0);
+    el.classList.toggle('chatter', s.chatter > 0);
+    el.querySelector('.n').textContent = s.presses || '';
+  }
+  summary();
+}
+function renderExtra() {
+  const extras = [...known].filter(c => !els[c]);
+  document.getElementById('extra').textContent = extras.length ? 'Other keys seen (not on the map): ' + extras.join(', ') : '';
+}
+function summary() {
+  const mapped = Object.keys(els);
+  const tested = mapped.filter(c => state[c]?.presses);
+  const chatter = Object.values(state).reduce((a, s) => a + s.chatter, 0);
+  document.getElementById('sTested').textContent = tested.length + ' / ' + mapped.length;
+  document.getElementById('sUntested').textContent = mapped.length - tested.length;
+  document.getElementById('sChatter').textContent = chatter;
+  document.getElementById('sPresses').textContent = Object.values(state).reduce((a, s) => a + s.presses, 0);
+  const probs = [];
+  for (const [c, s] of Object.entries(state)) {
+    if (s.chatter) probs.push(`<b>${c}</b>: ${s.chatter} double-fire${s.chatter > 1 ? 's' : ''} (shortest gap ${s.minGap.toFixed(1)} ms)`);
+    if (s.downs - s.ups > 1) probs.push(`<b>${c}</b>: ${s.downs - s.ups} presses with no release`);
+  }
+  document.getElementById('problems').innerHTML = probs.length ? probs.map(p => `<li>${p}</li>`).join('') : '<li style="color:var(--mute)">None yet</li>';
+}
+document.getElementById('reset').onclick = () => {
+  for (const k in state) delete state[k]; events.length = 0; logEl.textContent = '';
+  for (const c in els) { els[c].className = 'k'; els[c].querySelector('.n').textContent = ''; }
+  summary(); document.activeElement.blur();
+};
+
+// For reading results from outside the page
+window.__report = () => {
+  const mapped = Object.keys(els);
+  return {
+    untested: mapped.filter(c => !state[c]?.presses),
+    unmappedSeen: [...known].filter(c => !els[c]),
+    perKey: Object.fromEntries(Object.entries(state).map(([c, s]) => [c, {presses:s.presses, chatter:s.chatter, minGapMs: isFinite(s.minGap) ? +s.minGap.toFixed(1) : null, downs:s.downs, ups:s.ups, autorepeats:s.repeats}])),
+    typed: document.getElementById('type').value,
+    eventCount: events.length,
+    lastEvents: events.slice(-80),
+  };
+};
+summary();
+
+// ---- Guided check ----
+const STEPS = ['Y','M','Page Up (right column, 2nd from top)','Page Down (right column, 3rd from top)','End (right column, bottom-right above ←↓→)','Right Shift','1st key right of the spacebar','2nd key right of the spacebar','3rd key right of the spacebar (skip if none before the arrows)','Delete (right column, top)','A (known-good key, for comparison)'];
+let gi = -1; const gRes = [];
+const gPrompt = document.getElementById('gPrompt'), gGot = document.getElementById('gGot');
+function gShow() {
+  if (gi >= STEPS.length) { gPrompt.innerHTML = 'Done. Go back to the chat.'; gGot.textContent=''; document.getElementById('gNext').disabled = true; }
+  else { gPrompt.innerHTML = `Step ${gi+1} of ${STEPS.length}: press <b>${STEPS[gi]}</b> 10 times, then click Next.`; gGot.textContent = 'Received: nothing yet'; }
+  document.getElementById('gTable').innerHTML = gRes.map(r => `<div><b>${r.key}</b> → ${Object.entries(r.got).map(([c,n])=>c+' ×'+n).join(', ') || '<span style="color:var(--bad)">nothing</span>'}</div>`).join('');
+}
+document.getElementById('gStart').onclick = (e) => { gi = 0; gRes.length = 0; gRes.push({key:STEPS[0], got:{}}); document.getElementById('gNext').disabled = false; e.target.blur(); gShow(); };
+document.getElementById('gNext').onclick = (e) => { gi++; if (gi < STEPS.length) gRes.push({key:STEPS[gi], got:{}}); e.target.blur(); gShow(); };
+window.addEventListener('keydown', (e) => {
+  if (gi < 0 || gi >= STEPS.length || e.repeat) return;
+  const c = e.code || `key:${e.key}`, g = gRes[gi].got; g[c] = (g[c]||0) + 1;
+  gGot.textContent = 'Received: ' + Object.entries(g).map(([c,n])=>c+' ×'+n).join(', ');
+}, true);
+window.__guided = () => gRes;
+</script>
+</body>
+</html>

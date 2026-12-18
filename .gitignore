@@ -1,0 +1,6 @@
+.DS_Store
+*.log
+# raw device reads can contain Bluetooth MAC addresses of paired hosts
+rd_*
+*.bin
+tools/ldnhid/ldnhid
