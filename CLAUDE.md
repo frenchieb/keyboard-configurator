@@ -9,7 +9,8 @@ second keyboard makes a split worthwhile.
 ## Safety rules (these keyboards can be bricked or wiped)
 
 - Only send commands that are confirmed on real hardware. The page enforces an allow-list
-  (`ALLOWED` in `index.html`; `ALLOWED` in `tools/ldnhid/main.swift`). Add to it only after testing.
+  (`ALLOWED` in `index.html`; `ALLOWED` in `tools/ldnhid/main.swift`; `ALLOWED_OPCODES` in
+  `tools/qk60hid/main.swift`, read-only: `04 10`, `04 02`). Add to it only after testing.
 - Never send anything to a bootloader / firmware-update PID (LDN: `0483:2021`).
 - Never fuzz unknown commands. Work out what a command does from the vendor tool first.
 - Before the first write of any new command type: back up what it changes, read before write,

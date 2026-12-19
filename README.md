@@ -39,7 +39,9 @@ then open http://127.0.0.1:8765.
 |---|---|
 | `index.html` | the whole app (HTML, CSS and JS in one file; served by GitHub Pages) |
 | `docs/ldn-protocol.md` | the LDN USB protocol as far as it's known |
+| `docs/qk60.md` | the QK60's HID interfaces and configuration protocol (work in progress) |
 | `tools/ldnhid/` | macOS command-line tool (Swift, IOKit) used to work out and test the protocol |
+| `tools/qk60hid/` | read-only macOS tool (Swift, IOKit) that backs up a QK60's keymap layers |
 | `tools/key-tester.html` | standalone key tester with chatter detection, for finding bad switches |
 | `backups/jris65/` | factory layer 0 and layer 1 of a JRIS65 |
 

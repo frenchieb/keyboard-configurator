@@ -7,3 +7,4 @@ tools/ldnhid/ldnhid
 
 # local-only working files from reverse engineering (raw logs, device reads, old drafts)
 research/
+tools/qk60hid/qk60hid
