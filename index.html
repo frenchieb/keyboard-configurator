@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keyboard Configurator</title>
-<meta name="claude:search" content="A browser keyboard configurator in the style of VIA, for LDN dual-mode keyboards such as the JRIS65 and for the Qwertykeys QK60. It connects over WebHID in Chrome or Edge and draws the board with its layers. On the JRIS65 you click a key and assign keycodes, media, mouse, layer, Bluetooth and system actions, saving straight to the keyboard; the QK60 keymap can be viewed and backed up. Includes a key tester and backups.">
+<meta name="claude:search" content="A browser keyboard configurator in the style of VIA, for LDN dual-mode keyboards such as the JRIS65 and for the Qwertykeys QK60. It connects over WebHID in Chrome or Edge and draws the board with its layers. You click a key and assign keycodes, media, layer, Bluetooth and lighting actions, saving straight to the keyboard and reading it back. Includes a key tester and backups.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%278%27 width=%2728%27 height=%2716%27 rx=%274%27 fill=%27%23ffa463%27/%3E%3Cpath d=%27M7 13h2M12 13h2M17 13h2M22 13h2M9 18h14%27 stroke=%27%231c1c20%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -162,11 +162,11 @@ footer{color:#6e6e79;font-size:12px;padding:10px 18px;background:var(--bar)}
     <h2 style="margin-top:28px">About</h2>
     <p>Unofficial configurator. Not made by or affiliated with LDN, JRIS, Qwertykeys or VIA.</p>
     <p><b>LDN boards such as the JRIS65</b> (USB 0483:2020): it sends only three commands: read device name, read a layer and write a layer. Board settings, Bluetooth pairing data, lighting setup, macros and firmware are never touched.</p>
-    <p><b>Qwertykeys QK60</b> (USB 05AC:0256, by cable): it sends only the two commands the vendor's QK Config uses to read the keymap (read a layer, end of transfer). Editing keys is not enabled yet: the write commands have not been tested on a real board.</p>
+    <p><b>Qwertykeys QK60</b> (USB 05AC:0256, by cable): it sends only the keymap commands the vendor's QK Config uses (read a layer, write a layer, begin, end, apply), and checks every write by reading the layer back. Lighting, macros, settings, pairing and firmware are never touched.</p>
   </div>
 </section>
 </main>
-<footer>Keyboard Configurator · unofficial · JRIS65 changes save to the keyboard as you make them · QK60: view and back up</footer>
+<footer>Keyboard Configurator · unofficial · changes save to the keyboard as you make them</footer>
 
 <dialog id="dlg"><h2 id="dlgt"></h2><p id="dlgb"></p><div class="row"><button class="btn" id="dlgno">Cancel</button><button class="btn pri" id="dlgyes">Continue</button></div></dialog>
 <input type="file" id="importfile" hidden>
@@ -217,27 +217,48 @@ class LdnBoard{constructor(link){this.link=link;this.wait=null;link.onPacket=p=>
 
 // ================= QK60 protocol (see docs/qk60.md) =================
 // 64-byte feature reports, no report ID. Command: 04 <opcode> <layer> 00 00 00 00 00 <data packets>.
-// Read-only for now: only the two opcodes QK Config uses to read the keymap can be sent.
-const QK_VID=0x05AC,QK_PID=0x0256,QK_UPAGE=0xFF13,QK_LB=192,QK_NL=4,QK_ALLOWED=new Set([0x10,0x02]);
+// The board acknowledges by echoing the command with byte 3 = 01. Only the keymap commands QK Config
+// sends are allowed: read layer, end of transfer, begin write, write layer, apply. Confirmed on a real QK60.
+const QK_VID=0x05AC,QK_PID=0x0256,QK_UPAGE=0xFF13,QK_LB=192,QK_NL=4,QK_ALLOWED=new Set([0x10,0x02,0x18,0x11,0xF0]);
 const qkCmd=(op,arg=0,n=0)=>{const p=new Uint8Array(64);p[0]=4;p[1]=op;p[2]=arg;p[8]=n;return p};
+const qkOk=(r,p)=>r&&r.length>3&&r[0]===p[0]&&r[1]===p[1]&&r[3]===1;
 class QkLink{constructor(dev){this.dev=dev}
   async open(){if(!this.dev.opened)await this.dev.open()}
   async cmd(p){if(p.length!==64||p[0]!==4||!QK_ALLOWED.has(p[1]))throw new Error('blocked command');await this.dev.sendFeatureReport(0,p)}
+  async data(p){if(p.length!==64||!this.writing)throw new Error('blocked data packet');await this.dev.sendFeatureReport(0,p)}
   async get(){const v=await this.dev.receiveFeatureReport(0);let b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(b.length===65)b=b.subarray(1);return b.slice()}
   async close(){try{await this.dev.close()}catch{}}}
-class QkSim{ // behaves like the real QK60 for reads; layers 0-1 are a keymap read from a real board
-  constructor(){const z=new Uint8Array(QK_LB);this.layers=[b64('AykDAwMDAwMDAwMDAwMDAwMDAzUeHyAhIiMkJSYnLS4DAwMDAysUGggVFxwYDBITLzADAwMDA+YEFgcJCgsNDg8zNDEDAwMDA6EdGwYZBREQNjc4UigDAwMDA6CioyxQawNPAwMDAyoDAwMDAwMyZAMDAwMDAwMDAwMDAwMDAwOHiQMDAwMDUQMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOl'),b64('AzUDAwMDAwMDAwMDAwMDAwMDAwNERTw9Pj9AQUJDurkDAwMDA/A79fb3AwMDAwP4UgMDAwMDAwNJSksDA5WYkgNQTwMDAwMDA51MTU4DAz2XAwNRszkDAwMDAwMDA5+xagOwAwMDA0wDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDaAMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOl'),z.slice(),z.slice()];this.q=[]}
+class QkSim{ // behaves like the real QK60, including being out of step right after a write; layers 0-1 are a keymap read from a real board
+  constructor(){const z=new Uint8Array(QK_LB);this.layers=[b64('AykDAwMDAwMDAwMDAwMDAwMDAzUeHyAhIiMkJSYnLS4DAwMDAysUGggVFxwYDBITLzADAwMDA+YEFgcJCgsNDg8zNDEDAwMDA6EdGwYZBREQNjc4UigDAwMDA6CioyxQawNPAwMDAyoDAwMDAwMyZAMDAwMDAwMDAwMDAwMDAwOHiQMDAwMDUQMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOl'),b64('AzUDAwMDAwMDAwMDAwMDAwMDAwNERTw9Pj9AQUJDurkDAwMDA/A79fb3AwMDAwP4UgMDAwMDAwNJSksDA5WYkgNQTwMDAwMDA51MTU4DAz2XAwNRszkDAwMDAwMDA5+xagOwAwMDA0wDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDaAMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOl'),z.slice(),z.slice()];this.q=[];this.rx=null;this.skew=0}
   async open(){}async close(){}
-  async cmd(p){if(p.length!==64||p[0]!==4||!QK_ALLOWED.has(p[1]))throw new Error('blocked command');const ack=p.slice();ack[3]=1;this.q=[ack];
-    if(p[1]===0x10){const d=this.layers[p[2]]||new Uint8Array(QK_LB);for(let i=0;i<3;i++)this.q.push(d.slice(i*64,i*64+64))}}
+  async cmd(p){if(p.length!==64||p[0]!==4||!QK_ALLOWED.has(p[1]))throw new Error('blocked command');const op=p[1],ack=p.slice();ack[3]=1;
+    const pages=L=>{const d=this.layers[L]||new Uint8Array(QK_LB);return[0,1,2].map(i=>d.slice(i*64,i*64+64))};
+    if(this.skew===2&&op===0x10){this.q=pages(p[2]);this.skew=1;return}             // answers with data, no acknowledgement
+    if(this.skew===1){ack[3]=op===0x02?1:0;if(op===0x02)this.skew=0;this.q=[ack];return}  // busy until the transfer is ended
+    this.q=[ack];
+    if(op===0x10)this.q.push(...pages(p[2]));
+    else if(op===0x11)this.rx={L:p[2],buf:new Uint8Array(QK_LB),n:0};
+    else if(op===0x02&&this.rx){if(this.rx.n!==3)throw new Error('sim: short write');this.layers[this.rx.L]=this.rx.buf;this.rx=null}
+    else if(op===0xF0)this.skew=2}
+  async data(p){if(!this.rx||this.rx.n>=3||p.length!==64)throw new Error('sim: unexpected data');this.rx.buf.set(p,this.rx.n*64);this.rx.n++}
   async get(){return this.q.shift()||new Uint8Array(64)}}
 class QkBoard{constructor(link){this.link=link}
   async info(){return 'QK60'}
-  async acked(p,tries){for(let t=0;t<tries;t++){await this.link.cmd(p);await sleep(10);const r=await this.link.get();if(r[3]===1)return;await sleep(100)}throw new Error('the keyboard did not acknowledge')}
-  async readLayer(L){if(!(L>=0&&L<QK_NL))throw new Error('bad layer');await this.acked(qkCmd(0x10,L,3),5);const out=new Uint8Array(QK_LB);
-    for(let i=0;i<3;i++){await sleep(3);const r=await this.link.get();if(r.length<64)throw new Error('short layer read');out.set(r.subarray(0,64),i*64)}
-    try{await this.acked(qkCmd(0x02),2)}catch{}await sleep(20);return out}
-  async writeLayer(){throw new Error('writing to the QK60 is not enabled yet')}}
+  // Send a command until it is acknowledged; if the board is out of step, end the transfer (04 02) and retry.
+  async command(p,tries=5){for(let t=0;t<tries;t++){await this.link.cmd(p);await sleep(10);if(qkOk(await this.link.get(),p))return true;
+      if(t<tries-1){if(p[1]===0x02)await sleep(100);else{await this.link.cmd(qkCmd(0x02));await sleep(10);await this.link.get();await sleep(200)}}}
+    return false}
+  async readLayer(L){if(!(L>=0&&L<QK_NL))throw new Error('bad layer');if(!await this.command(qkCmd(0x10,L,3)))throw new Error('the keyboard did not acknowledge');
+    const out=new Uint8Array(QK_LB);for(let i=0;i<3;i++){await sleep(3);const r=await this.link.get();if(r.length<64)throw new Error('short layer read');out.set(r.subarray(0,64),i*64)}
+    await this.command(qkCmd(0x02),2);await sleep(20);return out}
+  // Same sequence as QK Config: begin, write layer, 3 data packets, end, apply. Then read back and compare.
+  async writeLayer(L,data){if(!(L>=0&&L<QK_NL)||data.length!==QK_LB)throw new Error('refusing bad write');
+    const out=data.slice();if(out[191]!==0xA5){for(let i=0;i<QK_LB;i++)if(!out[i])out[i]=3;out[191]=0xA5} // an unused layer becomes a vendor-style one
+    if(!await this.command(qkCmd(0x18)))throw new Error('begin write not acknowledged; nothing written');
+    if(!await this.command(qkCmd(0x11,L,3)))throw new Error('write not acknowledged; nothing written');
+    this.link.writing=true;try{for(let i=0;i<3;i++){await sleep(6);await this.link.data(out.slice(i*64,i*64+64))}}finally{this.link.writing=false}
+    await sleep(30);await this.command(qkCmd(0x02),2);await sleep(30);await this.command(qkCmd(0xF0),2);await sleep(500);
+    const back=await this.readLayer(L);if(!eq(back,out))throw new Error('read-back did not match');return back}}
 
 // ================= Key actions (names from LDN's configurator) =================
 const HID={0x28:'Enter',0x29:'Esc',0x2A:'Bksp',0x2B:'Tab',0x2C:'Space',0x2D:'-',0x2E:'=',0x2F:'[',0x30:']',0x31:'\\',0x32:'ISO #',0x33:';',0x34:"'",0x35:'`',0x36:',',0x37:'.',0x38:'/',0x39:'Caps',
@@ -390,12 +411,12 @@ const DEFS={
  ldn:{id:'ldn',name:'JRIS65',nl:NL,lb:LB,w:8,kw:16,kh:5,layout:LDN_LAYOUT,layerNames:['Base','Fn'],cats:CATS,describe,canWrite:true,
    filter:{vendorId:VID,productId:PID,usagePage:UPAGE},matches:d=>d.vendorId===VID&&d.productId===PID&&d.collections.some(c=>c.usagePage===UPAGE),
    link:d=>new HidLink(d),sim:()=>new SimLink(),board:l=>new LdnBoard(l),isFn:e=>e[0]===0x0e,hidAt:(d,s)=>d[s*8]===2?d[s*8+1]:null,defaultL0:()=>DEFAULT_L0,
-   file:'jris65',format:'ldn-keymap',device:'0483:2020',demoMsg:'Demo loaded with a copy of the JRIS65 layout.'},
- qk60:{id:'qk60',name:'QK60',nl:QK_NL,lb:QK_LB,w:1,kw:15,kh:5,layout:QK_LAYOUT,layerNames:['Base','Fn'],cats:QK_CATS,describe:qkDescribe,canWrite:false,
+   same:eq,file:'jris65',format:'ldn-keymap',device:'0483:2020',demoMsg:'Demo loaded with a copy of the JRIS65 layout.'},
+ qk60:{id:'qk60',name:'QK60',nl:QK_NL,lb:QK_LB,w:1,kw:15,kh:5,layout:QK_LAYOUT,layerNames:['Base','Fn'],cats:QK_CATS,describe:qkDescribe,canWrite:true,
    filter:{vendorId:QK_VID,productId:QK_PID,usagePage:QK_UPAGE},matches:d=>d.vendorId===QK_VID&&d.productId===QK_PID&&d.collections.some(c=>c.usagePage===QK_UPAGE),
    link:d=>new QkLink(d),sim:()=>new QkSim(),board:l=>new QkBoard(l),isFn:e=>e[0]===0xE6,hidAt:(d,s)=>{const v=d[s];return v===2?0x29:v>=0xA0&&v<=0xA7?0xE0+v-0xA0:v>=4&&v<=0x73?v:null},defaultL0:()=>new QkSim().layers[0],
-   file:'qk60',format:'qk60-keymap',device:'05AC:0256',demoMsg:'Demo loaded with a QK60 keymap read from a real board. Editing the QK60 isn’t enabled yet.',
-   readOnlyNote:'Editing QK60 keys isn’t enabled yet: the write commands haven’t been tested on a real board. You can look at every layer and download a backup in Save + Load.'},
+   same:(a,b)=>a.length===b.length&&a.every((x,i)=>i===191||(x||3)===(b[i]||3)),file:'qk60',format:'qk60-keymap',device:'05AC:0256',demoMsg:'Demo loaded with a QK60 keymap read from a real board.',
+   readOnlyNote:''},
 };
 let DEF=DEFS.ldn,LAYOUT=DEF.layout;
 const posName=s=>LAYOUT.find(l=>l[0]===s)[4];
@@ -424,7 +445,7 @@ function renderLayerbar(){
 function renderKb(){
   document.querySelectorAll('#kb .key').forEach(k=>{const s=+k.dataset.slot,base=LAYOUT.find(l=>l[0]===s)[5];
     if(!cur[layer]){k.className='key '+base;k.querySelector('.lab').textContent=posName(s);k.setAttribute('aria-label',posName(s));return}
-    const e=slot(layer,s),d=DEF.describe(e),ch=!eq(e,oslot(layer,s));
+    const e=slot(layer,s),d=DEF.describe(e),ch=!DEF.same(e,oslot(layer,s));
     k.querySelector('.lab').textContent=d.lab;k.className=`key ${base} ${d.kind}${ch?' changed':''}${s===sel?' sel':''}`;
     k.setAttribute('aria-label',`${posName(s)}: ${d.long}${ch?' (changed)':''}`);k.setAttribute('aria-pressed',String(s===sel))})}
 function renderInfo(){
@@ -447,7 +468,7 @@ function renderCodes(){
     <div class="rowbtns"><button class="btn" id="b-exp1" ${board?'':'disabled'}>Download layer ${layer}</button><button class="btn" id="b-expall" ${board?'':'disabled'}>Download all layers</button></div>
     <div class="rowbtns"><button class="btn" id="b-imp" ${board&&!busy&&DEF.canWrite?'':'disabled'}>Load file into keyboard…</button></div>
     ${DEF.canWrite?'':`<p class="note">${esc(DEF.readOnlyNote)}</p>`}<h2>Undo</h2><p>These write earlier values back to the keyboard.</p>
-    <div class="rowbtns"><button class="btn" id="b-undo" ${board&&!busy&&undo.length?'':'disabled'}>Undo last change</button><button class="btn" id="b-revkey" ${board&&!busy&&sel!==null&&cur[layer]&&!eq(slot(layer,sel),oslot(layer,sel))?'':'disabled'}>Put selected key back</button><button class="btn" id="b-revall" ${board&&!busy&&cur.some((c,L)=>c&&!eq(c,orig[L]))?'':'disabled'}>Revert everything since connecting</button></div></div>`;
+    <div class="rowbtns"><button class="btn" id="b-undo" ${board&&!busy&&undo.length?'':'disabled'}>Undo last change</button><button class="btn" id="b-revkey" ${board&&!busy&&sel!==null&&cur[layer]&&!DEF.same(slot(layer,sel),oslot(layer,sel))?'':'disabled'}>Put selected key back</button><button class="btn" id="b-revall" ${board&&!busy&&cur.some((c,L)=>c&&!DEF.same(c,orig[L]))?'':'disabled'}>Revert everything since connecting</button></div></div>`;
     bindSaveLoad();return}
   const c=DEF.cats.find(x=>x.id===cat)||DEF.cats[0],curE=sel!==null&&cur[layer]?slot(layer,sel):null,off=!board||busy||sel===null||!DEF.canWrite;
   let h='';
@@ -486,11 +507,11 @@ function ask(title,body){return new Promise(res=>{const d=$('dlg');$('dlgt').tex
 async function assign(changes,{record=true}={}){
   if(!board||busy||!changes.length)return false;
   if(!DEF.canWrite){msg('Editing '+DEF.name+' keys isn’t enabled yet.','err');return false}
-  changes=changes.filter(([L,s,e])=>!eq(slot(L,s),e));if(!changes.length)return true;
+  changes=changes.filter(([L,s,e])=>!DEF.same(slot(L,s),e));if(!changes.length)return true;
   for(const [L,s] of changes){const d=DEF.describe(slot(L,s));
     if(record&&L===0&&DEF.isFn(slot(0,s))){const n=LAYOUT.filter(([k])=>DEF.isFn(slot(0,k))).length;
       if(n<=1&&!await ask('Replace your only Fn key?','Without it you can’t reach layer 1 (F-keys, volume, Bluetooth host keys) from the keyboard. You can put it back here at any time.'))return false}
-    if(record&&d.kind==='act'&&!DEF.isFn(slot(L,s))&&eq(slot(L,s),oslot(L,s))&&!await ask('Replace a special key?',`${posName(s)} on layer ${L} is “${d.long}”. Undo can put it back.`))return false}
+    if(record&&d.kind==='act'&&!DEF.isFn(slot(L,s))&&DEF.same(slot(L,s),oslot(L,s))&&!await ask('Replace a special key?',`${posName(s)} on layer ${L} is “${d.long}”. Undo can put it back.`))return false}
   const before=changes.map(([L,s])=>[L,s,slot(L,s)]);
   const layers=[...new Set(changes.map(c=>c[0]))];
   const b=board;let ok=false;busy=true;render();msg('Saving to keyboard…');
@@ -533,16 +554,16 @@ function bindSaveLoad(){
   $('b-undo').onclick=async()=>{const u=undo[undo.length-1];if(!u)return;layer=u[0][0];sel=u[0][1];if(await assign(u,{record:false})){undo.pop();msg('Undone.','ok');render()}};
   $('b-revkey').onclick=()=>assign([[layer,sel,oslot(layer,sel)]]);
   $('b-revall').onclick=async()=>{if(!await ask('Revert everything?','Every layer goes back to how it was when you connected.'))return;
-    const b=board;busy=true;render();msg('Reverting…');try{for(let L=0;L<DEF.nl;L++)if(!eq(cur[L],orig[L]))cur[L]=await b.writeLayer(L,orig[L].slice());undo.length=0;msg('Reverted and verified.','ok')}catch(err){msg('Revert failed: '+err.message,'err')}busy=false;render()};
+    const b=board;busy=true;render();msg('Reverting…');try{for(let L=0;L<DEF.nl;L++)if(!DEF.same(cur[L],orig[L]))cur[L]=await b.writeLayer(L,orig[L].slice());undo.length=0;msg('Reverted and verified.','ok')}catch(err){msg('Revert failed: '+err.message,'err')}busy=false;render()};
 }
-$('importfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!board||busy||DEF.id!=='ldn')return;
+$('importfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!board||busy||!DEF.canWrite)return;
   if(f.size>200000){msg('That file is too big to be a layer backup.','err');return}
   const buf=new Uint8Array(await f.arrayBuffer());let plan=[];
-  if(/\.json$/i.test(f.name)){try{const j=JSON.parse(new TextDecoder().decode(buf));if(j.format!=='ldn-keymap'||!Array.isArray(j.layers))throw 0;
-      plan=j.layers.map((s,L)=>[L,b64(s)]).filter(([L,d])=>L<NL&&d.length===LB);if(!plan.length)throw 0}catch{msg('That .json is not an LDN Keymap backup.','err');return}}
-  else{let d=buf;if(d.length===LB+4&&MAGIC.every((m,i)=>d[i]===m))d=d.slice(4);if(d.length!==LB){msg('That file is not a layer backup (wrong size).','err');return}plan=[[layer,d]]}
+  if(/\.json$/i.test(f.name)){try{const j=JSON.parse(new TextDecoder().decode(buf));if(j.format!==DEF.format||!Array.isArray(j.layers))throw 0;
+      plan=j.layers.map((s,L)=>[L,b64(s)]).filter(([L,d])=>L<DEF.nl&&d.length===DEF.lb);if(!plan.length)throw 0}catch{msg(`That .json is not a ${DEF.name} backup.`,'err');return}}
+  else{let d=buf;if(DEF.id==='ldn'&&d.length===LB+4&&MAGIC.every((m,i)=>d[i]===m))d=d.slice(4);if(d.length!==DEF.lb){msg('That file is not a '+DEF.name+' layer backup (wrong size).','err');return}plan=[[layer,d]]}
   if(!await ask('Load into the keyboard?',plan.length>1?`${f.name} replaces all ${plan.length} layers.`:`${f.name} replaces everything on layer ${plan[0][0]}.`))return;
-  const b=board;busy=true;render();msg('Writing…');try{for(const [L,d] of plan)if(!eq(cur[L],d))cur[L]=await b.writeLayer(L,d);undo.length=0;msg('Loaded and verified.','ok')}catch(err){msg('Load failed: '+err.message,'err')}busy=false;render()};
+  const b=board;busy=true;render();msg('Writing…');try{for(const [L,d] of plan)if(!DEF.same(cur[L],d))cur[L]=await b.writeLayer(L,d);undo.length=0;msg('Loaded and verified.','ok')}catch(err){msg('Load failed: '+err.message,'err')}busy=false;render()};
 
 // ---- Key tester ----
 const CODE2HID={Enter:0x28,Escape:0x29,Backspace:0x2A,Tab:0x2B,Space:0x2C,Minus:0x2D,Equal:0x2E,BracketLeft:0x2F,BracketRight:0x30,Backslash:0x31,Semicolon:0x33,Quote:0x34,Backquote:0x35,Comma:0x36,Period:0x37,Slash:0x38,CapsLock:0x39,

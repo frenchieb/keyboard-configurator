@@ -9,8 +9,8 @@ second keyboard makes a split worthwhile.
 ## Safety rules (these keyboards can be bricked or wiped)
 
 - Only send commands that are confirmed on real hardware. The page enforces an allow-list
-  (`ALLOWED` in `index.html`; `ALLOWED` in `tools/ldnhid/main.swift`; `ALLOWED_OPCODES` in
-  `tools/qk60hid/main.swift`, read-only: `04 10`, `04 02`). Add to it only after testing.
+  (`ALLOWED` in `index.html`; `ALLOWED` in `tools/ldnhid/main.swift`; `QK_ALLOWED` in `index.html` and
+  `READ_OPCODES` / `WRITE_OPCODES` in `tools/qk60hid/main.swift`: `04 10`, `04 02`, `04 18`, `04 11`, `04 F0`). Add to it only after testing.
 - Never send anything to a bootloader / firmware-update PID (LDN: `0483:2021`).
 - Never fuzz unknown commands. Work out what a command does from the vendor tool first.
 - Before the first write of any new command type: back up what it changes, read before write,
@@ -30,14 +30,17 @@ from the JRIS65 work. Some reads contain Bluetooth MAC addresses; never commit t
 1. **LDN protocol:** `shortPacket`, `bulkPackets`, `parseBulk`; `HidLink` (WebHID), `SimLink` (demo
    board in memory, with the JRIS65 factory layers embedded as base64); `LdnBoard` (`info`, `readLayer`,
    `writeLayer` = write + read back + compare).
-2. **QK60 protocol:** `qkCmd`, `QkLink` (feature reports, `QK_ALLOWED` = read-only opcodes), `QkSim`
-   (demo with a keymap read from a real QK60), `QkBoard` (`writeLayer` refuses until writes are tested).
+2. **QK60 protocol:** `qkCmd`, `QkLink` (feature reports; `QK_ALLOWED` = keymap opcodes only, data packets
+   only during a write), `QkSim` (demo with a keymap read from a real QK60; also simulates the board being
+   out of step after a write), `QkBoard` (`command` = send until the echoed acknowledgement, resyncing with
+   `04 02`; `writeLayer` = QK Config's sequence + read back + compare).
 3. **Key actions:** LDN: `act()` / `describe()` turn 8-byte slots into labels, `CATS` = picker.
    QK60: `QKS` / `qkDescribe()` for 1-byte codes, `QK_CATS`.
 4. **Layouts:** `LDN_LAYOUT` (16 × 5) and `QK_LAYOUT` (15 × 5) = `[slot, x, y, width, position name,
    style]` in key units.
 5. **Board definitions:** `DEFS` = `{ldn, qk60}` with layer count and size, bytes per key, layout,
-   picker, describe, `canWrite`, WebHID filter, link/sim/board factories, tester mapping, file names.
+   picker, describe, `same` (compare values; QK60 treats `00` and `03` as the same empty key), `canWrite`,
+   WebHID filter, link/sim/board factories, tester mapping, file names.
    `DEF` is the current one; `start(def, link, demo)` switches to it.
 6. **UI:** `render()` redraws everything from state; `assign()` is the one path that writes keys
    (warnings, busy lock, undo record, refuses when `!DEF.canWrite`).
