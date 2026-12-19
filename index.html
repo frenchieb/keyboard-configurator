@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LDN Keymap</title>
-<meta name="claude:search" content="A browser keyboard configurator for LDN dual-mode keyboards such as the JRIS65, in the style of VIA. It connects over WebHID in Chrome or Edge, draws the 65% board with eight layers, and lets you click a key and assign keycodes, media, mouse, layer, Bluetooth and system actions, saving straight to the keyboard. Includes a key tester and backups.">
+<title>Keyboard Configurator</title>
+<meta name="claude:search" content="A browser keyboard configurator in the style of VIA, for LDN dual-mode keyboards such as the JRIS65 and for the Qwertykeys QK60. It connects over WebHID in Chrome or Edge and draws the board with its layers. On the JRIS65 you click a key and assign keycodes, media, mouse, layer, Bluetooth and system actions, saving straight to the keyboard; the QK60 keymap can be viewed and backed up. Includes a key tester and backups.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%278%27 width=%2728%27 height=%2716%27 rx=%274%27 fill=%27%23ffa463%27/%3E%3Cpath d=%27M7 13h2M12 13h2M17 13h2M22 13h2M9 18h14%27 stroke=%27%231c1c20%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,6 +34,7 @@ nav button[aria-current=page]{background:var(--pane);color:var(--ink)}
 .btn:hover:not(:disabled){border-color:var(--acc)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1f}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.demopick{display:flex;gap:0}.demopick .btn{border-radius:9px 0 0 9px}.demopick select{min-height:40px;border-radius:0 9px 9px 0;border:1px solid var(--line);border-left:0;background:var(--pane);padding:0 8px;font-weight:600}
 @media(max-width:820px){.top{grid-template-columns:minmax(0,1fr);justify-items:center}.acts{justify-content:center}}
 /* views */
 main{flex:1;display:flex;flex-direction:column}
@@ -45,7 +46,7 @@ main{flex:1;display:flex;flex-direction:column}
 .layerbar button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b1b1f}
 .layerbar button.used:not([aria-pressed=true]){border-color:#5a5a66}
 .layerbar .lname{margin-left:10px;color:var(--mute);font-size:13px}
-.kb{width:100%;max-width:1100px;aspect-ratio:16.5/5.5;background:var(--case);border-radius:14px;padding:1.4%;box-shadow:0 14px 40px rgb(0 0 0/.35)}
+.kb{width:100%;max-width:1100px;aspect-ratio:var(--kbar,16.5/5.5);background:var(--case);border-radius:14px;padding:1.4%;box-shadow:0 14px 40px rgb(0 0 0/.35)}
 .kbin{position:relative;width:100%;height:100%}
 .key{position:absolute;padding:.28%;background:none;border:0;cursor:pointer}
 #tkb .key{cursor:default}
@@ -122,7 +123,7 @@ footer{color:#6e6e79;font-size:12px;padding:10px 18px;background:var(--bar)}
   </nav>
   <div class="acts">
     <button class="btn pri" id="connect">Connect keyboard</button>
-    <button class="btn" id="demo">Try demo</button>
+    <span class="demopick"><button class="btn" id="demo">Try demo</button><select id="demoboard" aria-label="Demo keyboard"><option value="ldn">JRIS65</option><option value="qk60">QK60</option></select></span>
     <button class="btn" id="disconnect" hidden>Disconnect</button>
   </div>
 </div>
@@ -159,18 +160,20 @@ footer{color:#6e6e79;font-size:12px;padding:10px 18px;background:var(--bar)}
     <div class="set"><div>Fast key mapping<small>After you assign a key, the next key is selected automatically.</small></div><button class="switch" role="switch" id="s-fast" aria-checked="false" aria-label="Fast key mapping"></button></div>
     <div class="set"><div>Show raw bytes<small>Shows the 8 stored bytes of the selected key under the keyboard.</small></div><button class="switch" role="switch" id="s-raw" aria-checked="false" aria-label="Show raw bytes"></button></div>
     <h2 style="margin-top:28px">About</h2>
-    <p>Unofficial configurator for LDN dual-mode keyboards (USB 0483:2020). Not made by or affiliated with LDN or VIA. It sends only three commands: read device name, read a layer and write a layer. Board settings, Bluetooth pairing data, lighting setup, macros and firmware are never touched.</p>
+    <p>Unofficial configurator. Not made by or affiliated with LDN, JRIS, Qwertykeys or VIA.</p>
+    <p><b>LDN boards such as the JRIS65</b> (USB 0483:2020): it sends only three commands: read device name, read a layer and write a layer. Board settings, Bluetooth pairing data, lighting setup, macros and firmware are never touched.</p>
+    <p><b>Qwertykeys QK60</b> (USB 05AC:0256, by cable): it sends only the two commands the vendor's QK Config uses to read the keymap (read a layer, end of transfer). Editing keys is not enabled yet: the write commands have not been tested on a real board.</p>
   </div>
 </section>
 </main>
-<footer>LDN Keymap · unofficial · changes save to the keyboard as you make them</footer>
+<footer>Keyboard Configurator · unofficial · JRIS65 changes save to the keyboard as you make them · QK60: view and back up</footer>
 
 <dialog id="dlg"><h2 id="dlgt"></h2><p id="dlgb"></p><div class="row"><button class="btn" id="dlgno">Cancel</button><button class="btn pri" id="dlgyes">Continue</button></div></dialog>
 <input type="file" id="importfile" hidden>
 
 <script>
 {
-// ================= Protocol (see ldn-protocol-notes.md) =================
+// ================= LDN protocol (see docs/ldn-protocol.md) =================
 const VID=0x0483,PID=0x2020,UPAGE=0x00FF,CMD_INFO=0x01,CMD_READ=0x29,CMD_WRITE=0x2A,LB=1536,MAGIC=[0x52,0x27,0x69,0x23],NL=8;
 const ALLOWED=new Set([CMD_INFO,CMD_READ,CMD_WRITE]);
 const shortPacket=(cmd,arg)=>{const p=new Uint8Array(64);p[0]=2;p[5]=cmd;p[8]=arg;return p};
@@ -200,7 +203,7 @@ class SimLink{ // behaves like the real board, keeps layers in memory
       if(!s||idx!==s.next)throw new Error('sim: chunk order');s.buf.set(p.subarray(12,12+len),idx*52);s.got+=len;s.next++;
       if(flag===2){if(s.got!==LB||s.total!==LB||layer>=NL)throw new Error('sim: bad write');this.layers[layer]=s.buf;this.rx=null}}}}
 
-class Board{constructor(link){this.link=link;this.wait=null;link.onPacket=p=>this.wait&&this.wait(p)}
+class LdnBoard{constructor(link){this.link=link;this.wait=null;link.onPacket=p=>this.wait&&this.wait(p)}
   collect(cmd,ms,fn){return new Promise((res,rej)=>{const t=setTimeout(()=>{this.wait=null;rej(new Error('the keyboard did not answer'))},ms);
     this.wait=p=>{if(p[5]!==cmd)return;const r=fn(p);if(r!==undefined){clearTimeout(t);this.wait=null;res(r)}}})}
   async info(){const w=this.collect(CMD_INFO,1500,p=>{let e=8;while(e<64&&p[e])e++;return new TextDecoder().decode(p.subarray(8,e))});await this.link.send(shortPacket(CMD_INFO,0));return w}
@@ -211,6 +214,30 @@ class Board{constructor(link){this.link=link;this.wait=null;link.onPacket=p=>thi
   async writeLayer(L,data){if(!(L>=0&&L<NL)||data.length!==LB)throw new Error('refusing bad write');
     for(const p of bulkPackets(CMD_WRITE,L,data)){await this.link.send(p);await sleep(3)}
     await sleep(40);const back=await this.readLayer(L);if(!eq(back,data))throw new Error('read-back did not match');return back}}
+
+// ================= QK60 protocol (see docs/qk60.md) =================
+// 64-byte feature reports, no report ID. Command: 04 <opcode> <layer> 00 00 00 00 00 <data packets>.
+// Read-only for now: only the two opcodes QK Config uses to read the keymap can be sent.
+const QK_VID=0x05AC,QK_PID=0x0256,QK_UPAGE=0xFF13,QK_LB=192,QK_NL=4,QK_ALLOWED=new Set([0x10,0x02]);
+const qkCmd=(op,arg=0,n=0)=>{const p=new Uint8Array(64);p[0]=4;p[1]=op;p[2]=arg;p[8]=n;return p};
+class QkLink{constructor(dev){this.dev=dev}
+  async open(){if(!this.dev.opened)await this.dev.open()}
+  async cmd(p){if(p.length!==64||p[0]!==4||!QK_ALLOWED.has(p[1]))throw new Error('blocked command');await this.dev.sendFeatureReport(0,p)}
+  async get(){const v=await this.dev.receiveFeatureReport(0);let b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(b.length===65)b=b.subarray(1);return b.slice()}
+  async close(){try{await this.dev.close()}catch{}}}
+class QkSim{ // behaves like the real QK60 for reads; layers 0-1 are a keymap read from a real board
+  constructor(){const z=new Uint8Array(QK_LB);this.layers=[b64('AykDAwMDAwMDAwMDAwMDAwMDAzUeHyAhIiMkJSYnLS4DAwMDAysUGggVFxwYDBITLzADAwMDA+YEFgcJCgsNDg8zNDEDAwMDA6EdGwYZBREQNjc4UigDAwMDA6CioyxQawNPAwMDAyoDAwMDAwMyZAMDAwMDAwMDAwMDAwMDAwOHiQMDAwMDUQMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOl'),b64('AzUDAwMDAwMDAwMDAwMDAwMDAwNERTw9Pj9AQUJDurkDAwMDA/A79fb3AwMDAwP4UgMDAwMDAwNJSksDA5WYkgNQTwMDAwMDA51MTU4DAz2XAwNRszkDAwMDAwMDA5+xagOwAwMDA0wDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDaAMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOl'),z.slice(),z.slice()];this.q=[]}
+  async open(){}async close(){}
+  async cmd(p){if(p.length!==64||p[0]!==4||!QK_ALLOWED.has(p[1]))throw new Error('blocked command');const ack=p.slice();ack[3]=1;this.q=[ack];
+    if(p[1]===0x10){const d=this.layers[p[2]]||new Uint8Array(QK_LB);for(let i=0;i<3;i++)this.q.push(d.slice(i*64,i*64+64))}}
+  async get(){return this.q.shift()||new Uint8Array(64)}}
+class QkBoard{constructor(link){this.link=link}
+  async info(){return 'QK60'}
+  async acked(p,tries){for(let t=0;t<tries;t++){await this.link.cmd(p);await sleep(10);const r=await this.link.get();if(r[3]===1)return;await sleep(100)}throw new Error('the keyboard did not acknowledge')}
+  async readLayer(L){if(!(L>=0&&L<QK_NL))throw new Error('bad layer');await this.acked(qkCmd(0x10,L,3),5);const out=new Uint8Array(QK_LB);
+    for(let i=0;i<3;i++){await sleep(3);const r=await this.link.get();if(r.length<64)throw new Error('short layer read');out.set(r.subarray(0,64),i*64)}
+    try{await this.acked(qkCmd(0x02),2)}catch{}await sleep(20);return out}
+  async writeLayer(){throw new Error('writing to the QK60 is not enabled yet')}}
 
 // ================= Key actions (names from LDN's configurator) =================
 const HID={0x28:'Enter',0x29:'Esc',0x2A:'Bksp',0x2B:'Tab',0x2C:'Space',0x2D:'-',0x2E:'=',0x2F:'[',0x30:']',0x31:'\\',0x32:'ISO #',0x33:';',0x34:"'",0x35:'`',0x36:',',0x37:'.',0x38:'/',0x39:'Caps',
@@ -224,7 +251,6 @@ for(let i=0;i<9;i++)HID[0x59+i]='KP '+(i+1);
 const HIDLONG={0xE0:'Left Control',0xE1:'Left Shift',0xE2:'Left Option / Alt',0xE3:'Left Command / Win',0xE4:'Right Control',0xE5:'Right Shift',0xE6:'Right Option / Alt',0xE7:'Right Command / Win'};
 const MEDIA={0xCD:'Play/ Pause',0xB5:'Next track',0xB6:'Prev track',0xB7:'Stop',0xB3:'Fast fwd',0xB4:'Rewind',0xE2:'Mute',0xE9:'Vol +',0xEA:'Vol −',0x6F:'Bright +',0x70:'Bright −',0xB8:'Eject',
  0x183:'Media app',0x18A:'Mail',0x192:'Calc',0x194:'My comp.',0x221:'Search',0x223:'Browser home',0x224:'Back',0x225:'Forward',0x226:'Stop page',0x227:'Refresh',0x22A:'Bookmarks'};
-const LAYER_NAMES=['Base','Fn'];
 // type -> [short legend, long name] from the LDN code decoder (strings 2000-2069, 4143-4192)
 function act(e){ // e = 4 bytes
   const [t,a,b,c]=e,w=b|(c<<8);
@@ -312,75 +338,131 @@ const CATS=[
 ];
 
 // Jris65 physical layout: [slot,x,y,w,position,style]
-const LAYOUT=[];
-(()=>{const P=(s,x,y,w,n,st='')=>LAYOUT.push([s,x,y,w,n,st]);
+const LDN_LAYOUT=[];
+(()=>{const P=(s,x,y,w,n,st='')=>LDN_LAYOUT.push([s,x,y,w,n,st]);
  P(0,0,0,1,'Esc','accent');'1234567890-='.split('').forEach((n,i)=>P(1+i,1+i,0,1,n));P(13,13,0,2,'Bksp','mod');P(14,15,0,1,'Del','mod');
  P(15,0,1,1.5,'Tab','mod');'QWERTYUIOP[]'.split('').forEach((n,i)=>P(16+i,1.5+i,1,1,n));P(28,13.5,1,1.5,'\\');P(29,15,1,1,'PgUp','mod');
  P(30,0,2,1.75,'Caps','mod');"ASDFGHJKL;'".split('').forEach((n,i)=>P(31+i,1.75+i,2,1,n));P(42,12.75,2,2.25,'Enter','accent');P(43,15,2,1,'PgDn','mod');
  P(44,0,3,2.25,'Shift','mod');'ZXCVBNM,./'.split('').forEach((n,i)=>P(45+i,2.25+i,3,1,n));P(55,12.25,3,1.75,'R Shift','mod');P(56,14,3,1,'↑','mod');P(57,15,3,1,'End','mod');
  P(58,0,4,1.25,'Ctrl','mod');P(59,1.25,4,1.25,'Opt','mod');P(60,2.5,4,1.25,'Cmd','mod');P(61,3.75,4,6.25,'Space');P(62,10,4,1.25,'R1','mod');P(63,11.25,4,1.25,'R2','mod');P(64,13,4,1,'←','mod');P(65,14,4,1,'↓','mod');P(66,15,4,1,'→','mod');
 })();
+
+// ================= QK60 key codes (names from QK Config's ProtocolData::GetKeyName) =================
+// One byte per key. Standard HID usages up to 0x73; modifiers are A0-A7; the rest are the board's own.
+const QKS={0x00:['','Empty (00)','trans'],0x03:['','No key (03)','trans'],0x02:['Esc `','Esc, or ` with Shift (grave escape)']};
+for(let v=4;v<=0x73;v++)if(HID[v])QKS[v]=[HID[v],HIDLONG[v]||HID[v]];
+for(let i=0;i<8;i++)QKS[0xA0+i]=[HID[0xE0+i],HIDLONG[0xE0+i]];
+for(let i=0;i<16;i++)QKS[0x74+i]=['M'+i,'Macro '+i,'act'];
+Object.assign(QKS,{0x87:['Ro','International 1 (JIS Ro)'],0x88:['かな','International 2 (JIS Kana)'],0x89:['¥','International 3 (JIS Yen)'],0x8A:['変換','International 4 (Henkan)'],0x8B:['無変換','International 5 (Muhenkan)'],0x90:['한/영','Language 1 (Hangul/English)'],0x91:['漢字','Language 2 (Hanja)'],
+ 0x92:['RGB mode','Lighting: next effect','act'],0x93:['Mode +','Lighting: next effect','act'],0x94:['Mode −','Lighting: previous effect','act'],0x95:['Bri +','Lighting: brighter','act'],0x96:['Bri −','Lighting: dimmer','act'],0x97:['Spd +','Lighting: faster','act'],0x98:['Spd −','Lighting: slower','act'],
+ 0x99:['Clr +','Lighting: next colour','act'],0x9A:['Clr −','Lighting: previous colour','act'],0x9D:['RGB tog','Lighting: on/off','act'],0x9F:['Colour','Lighting: change colour','act'],
+ 0xA9:['Sleep','System sleep','act'],0xAA:['Wake','System wake','act'],
+ 0xB0:['Next','Media: next track','act'],0xB1:['Prev','Media: previous track','act'],0xB2:['Stop','Media: stop','act'],0xB3:['Play','Media: play/pause','act'],0xB5:['Mute','Media: mute','act'],0xB6:['FF','Media: fast forward','act'],0xB7:['Rew','Media: rewind','act'],0xB9:['Vol +','Media: volume up','act'],0xBA:['Vol −','Media: volume down','act'],
+ 0xC7:['Calc','Open calculator','act'],0xCE:['Scr +','Screen brighter','act'],0xCF:['Scr −','Screen dimmer','act'],
+ 0xF0:['Mode','Connection: switch mode','act'],0xF4:['BT 1','Bluetooth: host 1','act'],0xF5:['BT 2','Bluetooth: host 2','act'],0xF6:['BT 3','Bluetooth: host 3','act'],0xF7:['2.4G','Connection: 2.4 GHz dongle','act'],0xF8:['Reset','Reset (QK Config calls it “Res”)','act'],0xFA:['Win lock','Lock the Win key','act'],0xFB:['Sys','System switch (QK Config calls it “Sys”)','act']});
+'~!@#$%^&*('.split('').forEach((c,i)=>QKS[0xD0+i]=[c,'Shifted '+c]);'_+{}|:"<>?'.split('').forEach((c,i)=>QKS[0xDB+i]=[c,'Shifted '+c]);
+for(let i=0;i<4;i++){QKS[0xE5+i]=['MO('+i+')','Layer '+i+' while held','act'];QKS[0xEA+i]=['TG('+i+')','Toggle layer '+i,'act']}
+function qkDescribe(e){const v=e[0],k=QKS[v];if(k)return{lab:k[0],long:k[1],kind:k[2]||''};return{lab:'0x'+v.toString(16).padStart(2,'0'),long:'Unknown code 0x'+v.toString(16).padStart(2,'0'),kind:'act'}}
+const QK=v=>({e:[v],l:QKS[v][0],t:QKS[v][1]});
+const QK_CATS=[
+ {id:'basic',name:'Basic',groups:[['Letters',range(4,0x1D).map(QK)],['Numbers',range(0x1E,0x27).map(QK)],
+   ['Punctuation and editing',[0x29,0x02,0x2B,0x2C,0x28,0x2A,0x39,0x2D,0x2E,0x2F,0x30,0x31,0x33,0x34,0x35,0x36,0x37,0x38,0x32,0x64].map(QK)],
+   ['Modifiers',range(0xA0,0xA7).map(QK)],['Function keys',range(0x3A,0x45).map(QK).concat(range(0x68,0x73).map(QK))],
+   ['Navigation',[0x52,0x51,0x50,0x4F,0x4A,0x4D,0x4B,0x4E,0x49,0x4C,0x46,0x47,0x48,0x65].map(QK)],['Shifted symbols',[...range(0xD0,0xD9),...range(0xDB,0xE4)].map(QK)]]},
+ {id:'media',name:'Media',groups:[['Playback and volume',[0xB3,0xB0,0xB1,0xB2,0xB6,0xB7,0xB5,0xB9,0xBA].map(QK)],['System',[0xCE,0xCF,0xC7,0xA9,0xAA,0xFA].map(QK)]]},
+ {id:'light',name:'Lighting',groups:[['Lighting',[0x9D,0x92,0x93,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0x9F].map(QK)]]},
+ {id:'layers',name:'Layers',groups:[['Basics',[0x03].map(v=>({e:[v],l:'No key',t:'Does nothing'}))],['Hold for layer',range(0xE5,0xE8).map(QK)],['Toggle layer',range(0xEA,0xED).map(QK)]]},
+ {id:'wireless',name:'Wireless',groups:[['Connection',[0xF4,0xF5,0xF6,0xF7,0xF0].map(QK)]]},
+ {id:'special',name:'Any',groups:[]},
+];
+// QK60 physical layout, from QK Config's ViewTabKey::LoadQK60Layout: [index,x,y,w,position,style]
+const QK_LAYOUT=[];
+(()=>{const P=(s,x,y,w,n,st='')=>QK_LAYOUT.push([s,x,y,w,n,st]);
+ P(1,0,0,1,'Esc','accent');'1234567890-='.split('').forEach((n,i)=>P(20+i,1+i,0,1,n));P(103,13,0,2,'Bksp','mod');
+ P(37,0,1,1.5,'Tab','mod');'QWERTYUIOP[]'.split('').forEach((n,i)=>P(38+i,1.5+i,1,1,n));P(67,13.5,1,1.5,'\\');
+ P(55,0,2,1.75,'Caps','mod');"ASDFGHJKL;'".split('').forEach((n,i)=>P(56+i,1.75+i,2,1,n));P(85,12.75,2,2.25,'Enter','accent');
+ P(73,0,3,2.25,'Shift','mod');'ZXCVBNM,./'.split('').forEach((n,i)=>P(74+i,2.25+i,3,1,n));P(84,12.25,3,1.75,'R Shift','mod');P(96,14,3,1,'Fn','mod');
+ P(91,0,4,1.25,'Ctrl','mod');P(93,1.25,4,1.25,'Alt','mod');P(92,2.5,4,1.25,'Win','mod');P(94,3.75,4,7.5,'Space');P(135,11.25,4,1.25,'R Win','mod');P(95,12.5,4,1.25,'R Alt','mod');P(98,13.75,4,1.25,'R Ctrl','mod');
+})();
+
+// ================= Board definitions =================
+const DEFS={
+ ldn:{id:'ldn',name:'JRIS65',nl:NL,lb:LB,w:8,kw:16,kh:5,layout:LDN_LAYOUT,layerNames:['Base','Fn'],cats:CATS,describe,canWrite:true,
+   filter:{vendorId:VID,productId:PID,usagePage:UPAGE},matches:d=>d.vendorId===VID&&d.productId===PID&&d.collections.some(c=>c.usagePage===UPAGE),
+   link:d=>new HidLink(d),sim:()=>new SimLink(),board:l=>new LdnBoard(l),isFn:e=>e[0]===0x0e,hidAt:(d,s)=>d[s*8]===2?d[s*8+1]:null,defaultL0:()=>DEFAULT_L0,
+   file:'jris65',format:'ldn-keymap',device:'0483:2020',demoMsg:'Demo loaded with a copy of the JRIS65 layout.'},
+ qk60:{id:'qk60',name:'QK60',nl:QK_NL,lb:QK_LB,w:1,kw:15,kh:5,layout:QK_LAYOUT,layerNames:['Base','Fn'],cats:QK_CATS,describe:qkDescribe,canWrite:false,
+   filter:{vendorId:QK_VID,productId:QK_PID,usagePage:QK_UPAGE},matches:d=>d.vendorId===QK_VID&&d.productId===QK_PID&&d.collections.some(c=>c.usagePage===QK_UPAGE),
+   link:d=>new QkLink(d),sim:()=>new QkSim(),board:l=>new QkBoard(l),isFn:e=>e[0]===0xE6,hidAt:(d,s)=>{const v=d[s];return v===2?0x29:v>=0xA0&&v<=0xA7?0xE0+v-0xA0:v>=4&&v<=0x73?v:null},defaultL0:()=>new QkSim().layers[0],
+   file:'qk60',format:'qk60-keymap',device:'05AC:0256',demoMsg:'Demo loaded with a QK60 keymap read from a real board. Editing the QK60 isn’t enabled yet.',
+   readOnlyNote:'Editing QK60 keys isn’t enabled yet: the write commands haven’t been tested on a real board. You can look at every layer and download a backup in Save + Load.'},
+};
+let DEF=DEFS.ldn,LAYOUT=DEF.layout;
 const posName=s=>LAYOUT.find(l=>l[0]===s)[4];
 
 // ================= State + UI =================
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let board=null,demo=false,layer=0,sel=null,cat='basic',pane='keymap',busy=false,connecting=false,view='configure';
-let cur=Array(NL).fill(null),orig=Array(NL).fill(null);const undo=[],params={};
+let cur=Array(8).fill(null),orig=Array(8).fill(null);const undo=[],params={};
 const prefs=(()=>{try{return JSON.parse(localStorage.getItem('ldnkm')||'{}')}catch{return{}}})();
 const savePrefs=()=>{try{localStorage.setItem('ldnkm',JSON.stringify(prefs))}catch{}};
-const slot=(L,s)=>[...cur[L].slice(s*8,s*8+8)];
+const slot=(L,s)=>[...cur[L].slice(s*DEF.w,s*DEF.w+DEF.w)];
+const oslot=(L,s)=>[...orig[L].slice(s*DEF.w,s*DEF.w+DEF.w)];
+const hex2=a=>a.map(x=>x.toString(16).padStart(2,'0')).join(' ');
 function msg(t,c=''){const m=$('msg');m.textContent=t;m.className=c}
 const used=L=>cur[L]&&cur[L].some(x=>x);
 
-function buildKb(el,click){const tag=click?'button':'div';el.innerHTML=LAYOUT.map(([s,x,y,w,n,st])=>`<${tag} class="key ${st}" data-slot="${s}" style="left:${x/16*100}%;top:${y/5*100}%;width:${w/16*100}%;height:20%"><span class="cap"><span class="face"><span class="lab"></span></span></span></${tag}>`).join('');
+function buildKb(el,click){const tag=click?'button':'div';el.parentElement.style.setProperty('--kbar',`${DEF.kw+.5}/${DEF.kh+.5}`);
+  el.innerHTML=LAYOUT.map(([s,x,y,w,n,st])=>`<${tag} class="key ${st}" data-slot="${s}" style="left:${x/DEF.kw*100}%;top:${y/DEF.kh*100}%;width:${w/DEF.kw*100}%;height:${100/DEF.kh}%"><span class="cap"><span class="face"><span class="lab"></span></span></span></${tag}>`).join('');
   if(click)el.querySelectorAll('.key').forEach(k=>k.onclick=()=>{sel=+k.dataset.slot;render()})}
 
 function renderLayerbar(){
-  $('layerbar').innerHTML='<span>LAYER</span>'+range(0,NL-1).map(L=>`<button data-l="${L}" aria-pressed="${L===layer}" class="${used(L)?'used':''}" aria-label="Layer ${L}">${L}</button>`).join('')+`<span class="lname">${esc(LAYER_NAMES[layer]?'Layer '+layer+' · '+LAYER_NAMES[layer]:'Layer '+layer+(used(layer)?'':' · empty'))}</span>`;
+  $('layerbar').innerHTML='<span>LAYER</span>'+range(0,DEF.nl-1).map(L=>`<button data-l="${L}" aria-pressed="${L===layer}" class="${used(L)?'used':''}" aria-label="Layer ${L}">${L}</button>`).join('')+`<span class="lname">${esc(DEF.layerNames[layer]?'Layer '+layer+' · '+DEF.layerNames[layer]+(used(layer)?'':' · empty'):'Layer '+layer+(used(layer)?'':' · empty'))}</span>`;
   $('layerbar').querySelectorAll('button').forEach(b=>b.onclick=()=>{layer=+b.dataset.l;render()});
 }
 function renderKb(){
   document.querySelectorAll('#kb .key').forEach(k=>{const s=+k.dataset.slot,base=LAYOUT.find(l=>l[0]===s)[5];
     if(!cur[layer]){k.className='key '+base;k.querySelector('.lab').textContent=posName(s);k.setAttribute('aria-label',posName(s));return}
-    const e=slot(layer,s),d=describe(e),ch=!eq(e,[...orig[layer].slice(s*8,s*8+8)]);
+    const e=slot(layer,s),d=DEF.describe(e),ch=!eq(e,oslot(layer,s));
     k.querySelector('.lab').textContent=d.lab;k.className=`key ${base} ${d.kind}${ch?' changed':''}${s===sel?' sel':''}`;
     k.setAttribute('aria-label',`${posName(s)}: ${d.long}${ch?' (changed)':''}`);k.setAttribute('aria-pressed',String(s===sel))})}
 function renderInfo(){
   if(!cur[layer]){$('selinfo').textContent=board?'':'Connect your keyboard, or try the demo.';return}
-  if(sel===null){$('selinfo').textContent='Click a key to change it.';return}
-  const e=slot(layer,sel),d=describe(e);
-  $('selinfo').innerHTML=`<b>${esc(posName(sel))}</b> on layer ${layer}: ${esc(d.long)}`+(prefs.raw?` <code>${e.map(x=>x.toString(16).padStart(2,'0')).join(' ')}</code>`:'');
+  if(sel===null){$('selinfo').textContent=DEF.canWrite?'Click a key to change it.':'Click a key to see what it does.';return}
+  const e=slot(layer,sel),d=DEF.describe(e);
+  $('selinfo').innerHTML=`<b>${esc(posName(sel))}</b> on layer ${layer}: ${esc(d.long)}`+(prefs.raw?` <code>${hex2(e)}</code>`:'');
 }
 function renderMenu(){
   $('pane').classList.toggle('nomenu',pane==='saveload');
   if(pane==='saveload'){$('menu').innerHTML='';$('menu').hidden=true;return}
   $('menu').hidden=false;
-  $('menu').innerHTML=CATS.map(c=>`<button data-c="${c.id}" aria-current="${c.id===cat}">${esc(c.name)}</button>`).join('');
+  $('menu').innerHTML=DEF.cats.map(c=>`<button data-c="${c.id}" aria-current="${c.id===cat}">${esc(c.name)}</button>`).join('');
   $('menu').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;render()})}
 function itemEntry(it,c){if(it.e)return it.e;if(it.p)return it.p(params[c.id]??c.param.def);return null}
 function renderCodes(){
   const box=$('codes');
   if(pane==='saveload'){box.innerHTML=`<div class="panel">
-    <h2>Save + Load</h2><p>Backups use the same .Fl_Cfg format as LDN's Windows tool, one file per layer. "All layers" saves one .json file with every layer.</p>
+    <h2>Save + Load</h2><p>${DEF.id==='ldn'?'Backups use the same .Fl_Cfg format as LDN\'s Windows tool, one file per layer.':'A layer backup is the 192 bytes the QK60 sends for that layer (.bin).'} "All layers" saves one .json file with every layer.</p>
     <div class="rowbtns"><button class="btn" id="b-exp1" ${board?'':'disabled'}>Download layer ${layer}</button><button class="btn" id="b-expall" ${board?'':'disabled'}>Download all layers</button></div>
-    <div class="rowbtns"><button class="btn" id="b-imp" ${board&&!busy?'':'disabled'}>Load file into keyboard…</button></div>
-    <h2>Undo</h2><p>These write earlier values back to the keyboard.</p>
-    <div class="rowbtns"><button class="btn" id="b-undo" ${board&&!busy&&undo.length?'':'disabled'}>Undo last change</button><button class="btn" id="b-revkey" ${board&&!busy&&sel!==null&&cur[layer]&&!eq(slot(layer,sel),[...orig[layer].slice(sel*8,sel*8+8)])?'':'disabled'}>Put selected key back</button><button class="btn" id="b-revall" ${board&&!busy&&cur.some((c,L)=>c&&!eq(c,orig[L]))?'':'disabled'}>Revert everything since connecting</button></div></div>`;
+    <div class="rowbtns"><button class="btn" id="b-imp" ${board&&!busy&&DEF.canWrite?'':'disabled'}>Load file into keyboard…</button></div>
+    ${DEF.canWrite?'':`<p class="note">${esc(DEF.readOnlyNote)}</p>`}<h2>Undo</h2><p>These write earlier values back to the keyboard.</p>
+    <div class="rowbtns"><button class="btn" id="b-undo" ${board&&!busy&&undo.length?'':'disabled'}>Undo last change</button><button class="btn" id="b-revkey" ${board&&!busy&&sel!==null&&cur[layer]&&!eq(slot(layer,sel),oslot(layer,sel))?'':'disabled'}>Put selected key back</button><button class="btn" id="b-revall" ${board&&!busy&&cur.some((c,L)=>c&&!eq(c,orig[L]))?'':'disabled'}>Revert everything since connecting</button></div></div>`;
     bindSaveLoad();return}
-  const c=CATS.find(x=>x.id===cat),curE=sel!==null&&cur[layer]?slot(layer,sel):null,off=!board||busy||sel===null;
+  const c=DEF.cats.find(x=>x.id===cat)||DEF.cats[0],curE=sel!==null&&cur[layer]?slot(layer,sel):null,off=!board||busy||sel===null||!DEF.canWrite;
   let h='';
+  if(!DEF.canWrite)h+=`<p class="note">${esc(DEF.readOnlyNote)}</p>`;
   if(c.note)h+=`<p class="note">${esc(c.note)}</p>`;
   if(c.param)h+=`<label class="param">${esc(c.param.label)} <input type="number" id="pv" min="${c.param.min}" max="${c.param.max}" value="${params[c.id]??c.param.def}"></label>`;
   if(c.id==='special'){
-    h+=`<h3>Raw 8 bytes</h3><p class="note">Press action (4 bytes) then release action (4 bytes), in hex. For experts: wrong values can make a key do nothing until you change it back.</p>
-      <div class="raw"><input id="rawin" placeholder="02 04 00 00 02 04 00 00" spellcheck="false" autocomplete="off" value="${curE?curE.map(x=>x.toString(16).padStart(2,'0')).join(' '):''}"><button class="btn" id="rawset" ${off?'disabled':''}>Assign</button></div>
-      <h3>Keyboard code by number</h3><div class="raw"><input id="hidin" placeholder="HID hex, e.g. 2c" spellcheck="false" autocomplete="off" style="width:180px"><button class="btn" id="hidset" ${off?'disabled':''}>Assign</button></div>`;
+    h+=DEF.w===8?`<h3>Raw 8 bytes</h3><p class="note">Press action (4 bytes) then release action (4 bytes), in hex. For experts: wrong values can make a key do nothing until you change it back.</p>`:`<h3>Raw code</h3><p class="note">One byte, in hex. For experts: wrong values can make a key do nothing until you change it back.</p>`;
+    h+=`<div class="raw"><input id="rawin" placeholder="${DEF.w===8?'02 04 00 00 02 04 00 00':'2c'}" spellcheck="false" autocomplete="off" value="${curE?hex2(curE):''}"><button class="btn" id="rawset" ${off?'disabled':''}>Assign</button></div>`;
+    if(DEF.id==='ldn')h+=`<h3>Keyboard code by number</h3><div class="raw"><input id="hidin" placeholder="HID hex, e.g. 2c" spellcheck="false" autocomplete="off" style="width:180px"><button class="btn" id="hidset" ${off?'disabled':''}>Assign</button></div>`;
   }
   c.groups.forEach(([gname,items],gi)=>{
     h+=`<h3>${esc(gname)}</h3><div class="grid">`+items.map((it,i)=>{
       const e=it.mo?null:itemEntry(it,c);const isCur=curE&&e&&eq(curE,e);
-      return`<button class="kc${(it.l||'').length>9?' w2':''}${isCur?' cur':''}${it.warn?' warn':''}" data-g="${gi}" data-i="${i}" title="${esc(it.t||(e?describe(e).long:''))}" ${off?'disabled':''}>${esc(it.l)}</button>`}).join('')+'</div>';
+      return`<button class="kc${(it.l||'').length>9?' w2':''}${isCur?' cur':''}${it.warn?' warn':''}" data-g="${gi}" data-i="${i}" title="${esc(it.t||(e?DEF.describe(e).long:''))}" ${off?'disabled':''}>${esc(it.l)}</button>`}).join('')+'</div>';
   });
   box.innerHTML=h;
   const pv=$('pv');if(pv)pv.onchange=()=>{const v=Math.max(c.param.min,Math.min(c.param.max,parseInt(pv.value)||0));pv.value=v;params[c.id]=v;renderCodes()};
@@ -388,13 +470,13 @@ function renderCodes(){
     if(it.mo)return holdForLayer(params[c.id]??c.param.def);
     if(it.warn&&!await ask('Assign a destructive action?',it.warn+' Assign it anyway?'))return;
     assign([[layer,sel,itemEntry(it,c)]])});
-  if($('rawset'))$('rawset').onclick=()=>{const v=$('rawin').value.trim().split(/[\s,]+/).map(x=>parseInt(x,16));if(v.length!==8||v.some(x=>!(x>=0&&x<=255))){msg('Enter exactly 8 hex bytes.','err');return}assign([[layer,sel,v]])};
+  if($('rawset'))$('rawset').onclick=()=>{const v=$('rawin').value.trim().split(/[\s,]+/).map(x=>parseInt(x,16));if(v.length!==DEF.w||v.some(x=>!(x>=0&&x<=255))){msg(DEF.w===8?'Enter exactly 8 hex bytes.':'Enter one hex byte.','err');return}assign([[layer,sel,v]])};
   if($('hidset'))$('hidset').onclick=()=>{const v=parseInt($('hidin').value.trim().replace(/^0x/i,''),16);if(!(v>=4&&v<=0xE7)){msg('Enter a HID code between 04 and E7.','err');return}assign([[layer,sel,both(2,v)]])};
 }
 function render(){renderLayerbar();renderKb();renderInfo();renderMenu();renderCodes();
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.pane===pane)));
-  $('connect').hidden=!!board;$('demo').hidden=!!board;$('disconnect').hidden=!board;
-  $('connect').disabled=$('demo').disabled=connecting;$('disconnect').disabled=busy;
+  $('connect').hidden=!!board;$('demo').parentElement.hidden=!!board;$('disconnect').hidden=!board;
+  $('connect').disabled=$('demo').disabled=$('demoboard').disabled=connecting;$('disconnect').disabled=busy;
   if(view==='tester')renderTester()}
 
 function ask(title,body){return new Promise(res=>{const d=$('dlg');$('dlgt').textContent=title;$('dlgb').textContent=body;
@@ -403,18 +485,19 @@ function ask(title,body){return new Promise(res=>{const d=$('dlg');$('dlgt').tex
 // changes: [[layer, slot, 8 bytes], ...]
 async function assign(changes,{record=true}={}){
   if(!board||busy||!changes.length)return false;
+  if(!DEF.canWrite){msg('Editing '+DEF.name+' keys isn’t enabled yet.','err');return false}
   changes=changes.filter(([L,s,e])=>!eq(slot(L,s),e));if(!changes.length)return true;
-  for(const [L,s] of changes){const d=describe(slot(L,s));
-    if(record&&L===0&&slot(0,s)[0]===0x0e){const n=LAYOUT.filter(([k])=>slot(0,k)[0]===0x0e).length;
+  for(const [L,s] of changes){const d=DEF.describe(slot(L,s));
+    if(record&&L===0&&DEF.isFn(slot(0,s))){const n=LAYOUT.filter(([k])=>DEF.isFn(slot(0,k))).length;
       if(n<=1&&!await ask('Replace your only Fn key?','Without it you can’t reach layer 1 (F-keys, volume, Bluetooth host keys) from the keyboard. You can put it back here at any time.'))return false}
-    if(record&&d.kind==='act'&&slot(L,s)[0]!==0x0e&&eq(slot(L,s),[...orig[L].slice(s*8,s*8+8)])&&!await ask('Replace a special key?',`${posName(s)} on layer ${L} is “${d.long}”. Undo can put it back.`))return false}
+    if(record&&d.kind==='act'&&!DEF.isFn(slot(L,s))&&eq(slot(L,s),oslot(L,s))&&!await ask('Replace a special key?',`${posName(s)} on layer ${L} is “${d.long}”. Undo can put it back.`))return false}
   const before=changes.map(([L,s])=>[L,s,slot(L,s)]);
   const layers=[...new Set(changes.map(c=>c[0]))];
   const b=board;let ok=false;busy=true;render();msg('Saving to keyboard…');
-  try{for(const L of layers){const next=cur[L].slice();changes.filter(c=>c[0]===L).forEach(([,s,e])=>next.set(e,s*8));const back=await b.writeLayer(L,next);if(board!==b)throw new Error('keyboard disconnected');cur[L]=back}
+  try{for(const L of layers){const next=cur[L].slice();changes.filter(c=>c[0]===L).forEach(([,s,e])=>next.set(e,s*DEF.w));const back=await b.writeLayer(L,next);if(board!==b)throw new Error('keyboard disconnected');cur[L]=back}
     ok=true;
     if(record)undo.push(before);
-    const [L0,s0,e0]=changes[0];msg(`Saved: ${posName(s0)} → ${describe(e0).long}`,'ok');
+    const [L0,s0,e0]=changes[0];msg(`Saved: ${posName(s0)} → ${DEF.describe(e0).long}`,'ok');
     if(record&&prefs.fast&&L0===layer){const i=LAYOUT.findIndex(l=>l[0]===sel);sel=LAYOUT[(i+1)%LAYOUT.length][0]}
   }catch(err){msg('Save failed: '+err.message+'. Try again or reconnect.','err');if(board===b)for(const L of layers){try{cur[L]=await b.readLayer(L)}catch{}}}
   busy=false;render();return ok}
@@ -422,19 +505,20 @@ async function holdForLayer(T){
   if(sel===null)return;
   if(T===layer){msg('Pick a layer other than the one you are on.','err');return}
   const tgt=slot(T,sel);
-  if(tgt.some(x=>x)&&!await ask(`Overwrite ${posName(sel)} on layer ${T}?`,`A hold-for-layer key also needs the same key on layer ${T} to switch back on release. That key currently does: ${describe(tgt).long}.`))return;
+  if(tgt.some(x=>x)&&!await ask(`Overwrite ${posName(sel)} on layer ${T}?`,`A hold-for-layer key also needs the same key on layer ${T} to switch back on release. That key currently does: ${DEF.describe(tgt).long}.`))return;
   assign([[layer,sel,press(0x0e,T,1)],[T,sel,[0,0,0,0,0x0e,layer,0,0]]]);
 }
 
-function resetState(){board=null;busy=false;cur=Array(NL).fill(null);orig=Array(NL).fill(null);undo.length=0;sel=null;$('devname').textContent='No keyboard';$('dot').className='dot'}
-async function start(link,isDemo){
-  if(board||connecting)return;connecting=true;render();
-  try{msg(isDemo?'Starting demo…':'Reading keyboard…');await link.open();board=new Board(link);demo=isDemo;
+function resetState(){board=null;busy=false;cur=Array(8).fill(null);orig=Array(8).fill(null);undo.length=0;sel=null;$('devname').textContent='No keyboard';$('dot').className='dot'}
+function useDef(def){if(DEF===def)return;DEF=def;LAYOUT=def.layout;layer=0;sel=null;cat='basic';tested.clear();buildKb($('kb'),true);buildKb($('tkb'),false)}
+async function start(def,link,isDemo){
+  if(board||connecting)return;connecting=true;useDef(def);render();
+  try{msg(isDemo?'Starting demo…':'Reading keyboard…');await link.open();board=def.board(link);demo=isDemo;
     const name=await board.info();
-    for(let L=0;L<NL;L++){cur[L]=await board.readLayer(L);orig[L]=cur[L].slice()}
+    for(let L=0;L<def.nl;L++){cur[L]=await board.readLayer(L);orig[L]=cur[L].slice()}
     undo.length=0;sel=null;
     $('devname').innerHTML=`${esc(name)} <small>${isDemo?'demo':'USB'}</small>`;$('dot').className='dot '+(isDemo?'demo':'on');
-    msg(isDemo?'Demo loaded with a copy of the JRIS65 layout.':'All 8 layers read. Tip: download a backup in Save + Load first.','ok');
+    msg(isDemo?def.demoMsg:`All ${def.nl} layers read. `+(def.canWrite?'Tip: download a backup in Save + Load first.':'Editing isn’t enabled for the '+def.name+' yet; you can view the layers and download a backup.'),'ok');
   }catch(err){resetState();msg('Could not connect: '+err.message+(isDemo?'':'. Unplug and replug the keyboard, then try again.'),'err');try{await link.close()}catch{}}
   connecting=false;render()}
 async function disconnect(){if(busy)return;const b=board;resetState();if(b)await b.link.close();msg('Disconnected.');render()}
@@ -442,15 +526,16 @@ async function disconnect(){if(busy)return;const b=board;resetState();if(b)await
 function download(name,bytes,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 const today=()=>new Date().toLocaleDateString('en-CA');
 function bindSaveLoad(){
-  $('b-exp1').onclick=()=>{download(`jris65-layer${layer}-${today()}.Fl_Cfg`,new Uint8Array([...MAGIC,...cur[layer]]),'application/octet-stream');msg('Layer '+layer+' downloaded.','ok')};
-  $('b-expall').onclick=()=>{download(`jris65-all-layers-${today()}.json`,JSON.stringify({format:'ldn-keymap',device:'0483:2020',layers:cur.map(c=>btoa(String.fromCharCode(...c)))},null,1),'application/json');msg('All layers downloaded.','ok')};
+  $('b-exp1').onclick=()=>{if(DEF.id==='ldn')download(`jris65-layer${layer}-${today()}.Fl_Cfg`,new Uint8Array([...MAGIC,...cur[layer]]),'application/octet-stream');
+    else download(`${DEF.file}-layer${layer}-${today()}.bin`,cur[layer].slice(),'application/octet-stream');msg('Layer '+layer+' downloaded.','ok')};
+  $('b-expall').onclick=()=>{download(`${DEF.file}-all-layers-${today()}.json`,JSON.stringify({format:DEF.format,device:DEF.device,layers:cur.slice(0,DEF.nl).map(c=>btoa(String.fromCharCode(...c)))},null,1),'application/json');msg('All layers downloaded.','ok')};
   $('b-imp').onclick=()=>$('importfile').click();
   $('b-undo').onclick=async()=>{const u=undo[undo.length-1];if(!u)return;layer=u[0][0];sel=u[0][1];if(await assign(u,{record:false})){undo.pop();msg('Undone.','ok');render()}};
-  $('b-revkey').onclick=()=>assign([[layer,sel,[...orig[layer].slice(sel*8,sel*8+8)]]]);
+  $('b-revkey').onclick=()=>assign([[layer,sel,oslot(layer,sel)]]);
   $('b-revall').onclick=async()=>{if(!await ask('Revert everything?','Every layer goes back to how it was when you connected.'))return;
-    const b=board;busy=true;render();msg('Reverting…');try{for(let L=0;L<NL;L++)if(!eq(cur[L],orig[L]))cur[L]=await b.writeLayer(L,orig[L].slice());undo.length=0;msg('Reverted and verified.','ok')}catch(err){msg('Revert failed: '+err.message,'err')}busy=false;render()};
+    const b=board;busy=true;render();msg('Reverting…');try{for(let L=0;L<DEF.nl;L++)if(!eq(cur[L],orig[L]))cur[L]=await b.writeLayer(L,orig[L].slice());undo.length=0;msg('Reverted and verified.','ok')}catch(err){msg('Revert failed: '+err.message,'err')}busy=false;render()};
 }
-$('importfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!board||busy)return;
+$('importfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!board||busy||DEF.id!=='ldn')return;
   if(f.size>200000){msg('That file is too big to be a layer backup.','err');return}
   const buf=new Uint8Array(await f.arrayBuffer());let plan=[];
   if(/\.json$/i.test(f.name)){try{const j=JSON.parse(new TextDecoder().decode(buf));if(j.format!=='ldn-keymap'||!Array.isArray(j.layers))throw 0;
@@ -467,10 +552,10 @@ for(let i=0;i<26;i++)CODE2HID['Key'+String.fromCharCode(65+i)]=4+i;
 for(let i=0;i<10;i++)CODE2HID['Digit'+((i+1)%10)]=0x1E+i;
 for(let i=1;i<=24;i++)CODE2HID['F'+i]=i<=12?0x39+i:0x67+(i-12);
 const tested=new Set();
-const testerLayer=()=>cur[0]||DEFAULT_L0;
-function testerSlots(code){const h=CODE2HID[code],d=testerLayer();if(h===undefined)return[];return LAYOUT.filter(([s])=>d[s*8]===2&&d[s*8+1]===h).map(l=>l[0])}
+const testerLayer=()=>cur[0]||DEF.defaultL0();
+function testerSlots(code){const h=CODE2HID[code],d=testerLayer();if(h===undefined)return[];return LAYOUT.filter(([s])=>DEF.hidAt(d,s)===h).map(l=>l[0])}
 function renderTester(){document.querySelectorAll('#tkb .key').forEach(k=>{const s=+k.dataset.slot,base=LAYOUT.find(l=>l[0]===s)[5];
-  const d=testerLayer();k.querySelector('.lab').textContent=describe([...d.slice(s*8,s*8+8)]).lab;k.className=`key ${base}${tested.has(s)?' hit':''}`});$('tinfo').textContent=`${tested.size} of ${LAYOUT.length} keys tested.`+(cur[0]?'':' Showing the factory JRIS65 layout; connect to use your own.')}
+  const d=testerLayer();k.querySelector('.lab').textContent=DEF.describe([...d.slice(s*DEF.w,s*DEF.w+DEF.w)]).lab;k.className=`key ${base}${tested.has(s)?' hit':''}`});$('tinfo').textContent=`${tested.size} of ${LAYOUT.length} keys tested.`+(cur[0]?'':` Showing ${DEF.id==='ldn'?'the factory':'a sample'} ${DEF.name} layout; connect to use your own.`)}
 addEventListener('keydown',e=>{if(view!=='tester'||(e.metaKey&&e.key!=='Meta'))return;e.preventDefault();const ss=testerSlots(e.code);ss.forEach(s=>{tested.add(s);const k=document.querySelector(`#tkb .key[data-slot="${s}"]`);k&&k.classList.add('down','hit')});$('tinfo').textContent=`${tested.size} of ${LAYOUT.length} keys tested. Last: ${e.code}`},true);
 addEventListener('keyup',e=>{if(view!=='tester')return;e.preventDefault();testerSlots(e.code).forEach(s=>{const k=document.querySelector(`#tkb .key[data-slot="${s}"]`);k&&k.classList.remove('down')})},true);
 $('treset').onclick=()=>{tested.clear();renderTester()};
@@ -482,18 +567,18 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{pane=b.datas
 for(const [id,k] of [['s-fast','fast'],['s-raw','raw']]){const el=$(id);el.setAttribute('aria-checked',String(!!prefs[k]));el.onclick=()=>{prefs[k]=!prefs[k];el.setAttribute('aria-checked',String(prefs[k]));savePrefs();render()}}
 $('connect').onclick=async()=>{
   if(!('hid' in navigator)){$('nohid').hidden=false;return}
-  try{const devs=await navigator.hid.requestDevice({filters:[{vendorId:VID,productId:PID,usagePage:UPAGE}]});
-    const dev=devs.find(d=>d.collections.some(c=>c.usagePage===UPAGE));if(!dev){msg('No keyboard picked.');return}
-    start(new HidLink(dev),false)}catch(err){msg('Could not open the keyboard: '+err.message,'err')}};
-$('demo').onclick=()=>start(new SimLink(),true);
+  try{const devs=await navigator.hid.requestDevice({filters:Object.values(DEFS).map(d=>d.filter)});
+    for(const def of Object.values(DEFS)){const dev=devs.find(def.matches);if(dev)return start(def,def.link(dev),false)}
+    msg('No keyboard picked.')}catch(err){msg('Could not open the keyboard: '+err.message,'err')}};
+$('demo').onclick=()=>{const def=DEFS[$('demoboard').value]||DEFS.ldn;start(def,def.sim(),true)};
 $('disconnect').onclick=disconnect;
 addEventListener('keydown',e=>{if(view==='configure'&&sel!==null&&e.key==='Escape'&&!e.target.closest('input,dialog')){sel=null;render()}});
 if(!('hid' in navigator))$('nohid').hidden=false;
 else{navigator.hid.addEventListener('disconnect',e=>{if(board&&!demo&&board.link.dev===e.device){const mid=busy;resetState();msg(mid?'Keyboard unplugged during a save. Plug it back in and reconnect to check the keys.':'Keyboard unplugged.','err');render()}});
-  navigator.hid.getDevices().then(ds=>{const d=ds.find(x=>x.productId===PID&&x.collections.some(c=>c.usagePage===UPAGE));if(d&&!board)start(new HidLink(d),false)}).catch(()=>{})}
+  navigator.hid.getDevices().then(ds=>{if(board)return;for(const def of Object.values(DEFS)){const d=ds.find(def.matches);if(d)return start(def,def.link(d),false)}}).catch(()=>{})}
 addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 buildKb($('kb'),true);buildKb($('tkb'),false);render();
-window.__ldn={get cur(){return cur},get orig(){return orig},bulkPackets,describe,act};
+window.__ldn={get cur(){return cur},get orig(){return orig},get def(){return DEF},bulkPackets,describe,act,qkDescribe};
 }
 </script>
 </body>
