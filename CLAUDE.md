@@ -27,19 +27,25 @@ from the JRIS65 work. Some reads contain Bluetooth MAC addresses; never commit t
 
 ## How `index.html` is organised
 
-1. **Protocol:** `shortPacket`, `bulkPackets`, `parseBulk`; `HidLink` (WebHID), `SimLink` (demo board
-   in memory, with the JRIS65 factory layers embedded as base64); `Board` (`info`, `readLayer`,
+1. **LDN protocol:** `shortPacket`, `bulkPackets`, `parseBulk`; `HidLink` (WebHID), `SimLink` (demo
+   board in memory, with the JRIS65 factory layers embedded as base64); `LdnBoard` (`info`, `readLayer`,
    `writeLayer` = write + read back + compare).
-2. **Key actions:** `act()` / `describe()` turn 8-byte slots into labels; `CATS` defines the picker
-   categories.
-3. **Layout:** `LAYOUT` = `[slot, x, y, width, position name, style]` in key units (16 × 5 board).
-4. **UI:** `render()` redraws everything from state; `assign()` is the one path that writes keys
-   (warnings, busy lock, undo record).
+2. **QK60 protocol:** `qkCmd`, `QkLink` (feature reports, `QK_ALLOWED` = read-only opcodes), `QkSim`
+   (demo with a keymap read from a real QK60), `QkBoard` (`writeLayer` refuses until writes are tested).
+3. **Key actions:** LDN: `act()` / `describe()` turn 8-byte slots into labels, `CATS` = picker.
+   QK60: `QKS` / `qkDescribe()` for 1-byte codes, `QK_CATS`.
+4. **Layouts:** `LDN_LAYOUT` (16 × 5) and `QK_LAYOUT` (15 × 5) = `[slot, x, y, width, position name,
+   style]` in key units.
+5. **Board definitions:** `DEFS` = `{ldn, qk60}` with layer count and size, bytes per key, layout,
+   picker, describe, `canWrite`, WebHID filter, link/sim/board factories, tester mapping, file names.
+   `DEF` is the current one; `start(def, link, demo)` switches to it.
+6. **UI:** `render()` redraws everything from state; `assign()` is the one path that writes keys
+   (warnings, busy lock, undo record, refuses when `!DEF.canWrite`).
 
-Test with **Try demo** (no hardware needed); `window.__ldn` exposes `cur`, `orig`, `describe` for
-checks in the browser console.
+Test with **Try demo** (pick the board next to it; no hardware needed); `window.__ldn` exposes `cur`,
+`orig`, `def`, `describe`, `qkDescribe` for checks in the browser console.
 
-## Adding another keyboard (next: QK60, Bluetooth)
+## Adding another keyboard
 
 Start by identifying how the board is configured, read-only:
 

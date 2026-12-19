@@ -1,7 +1,8 @@
 # Keyboard configurator
 
 A browser keymap editor, in the style of VIA, for keyboards whose own configurator only runs on
-Windows. It currently supports **LDN dual-mode keyboards** such as the **JRIS65**.
+Windows (or is awkward on a Mac). It supports **LDN dual-mode keyboards** such as the **JRIS65**, and
+the **Qwertykeys QK60** (view and back up only, for now).
 
 **Open it:** https://frenchieb.github.io/keyboard-configurator/
 
@@ -19,9 +20,13 @@ but **Try demo** works in any browser.
 - Backups in LDN's own `.Fl_Cfg` format (one layer) or a `.json` of every layer, and loading them back.
 - A key tester that lights up each key as you press it.
 
+**QK60** (by USB cable; 05AC:0256): reads all 4 layers and shows them on the real QK60 layout, with
+the key tester and `.bin` / `.json` backups. Editing is switched off until the write commands have been
+tested on a real board; see `docs/qk60.md`. Only the two read commands can be sent.
+
 Nothing is sent anywhere except to the keyboard: the page talks to the keyboard directly from your
-browser. It only ever sends three commands (read device name, read a layer, write a layer). Board
-settings, Bluetooth pairings, macros and firmware are never touched.
+browser. On LDN boards it only ever sends three commands (read device name, read a layer, write a
+layer). Board settings, Bluetooth pairings, macros and firmware are never touched.
 
 ## Run it locally
 
