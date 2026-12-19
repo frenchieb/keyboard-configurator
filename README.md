@@ -2,7 +2,7 @@
 
 A browser keymap editor, in the style of VIA, for keyboards whose own configurator only runs on
 Windows (or is awkward on a Mac). It supports **LDN dual-mode keyboards** such as the **JRIS65**, and
-the **Qwertykeys QK60** (view and back up only, for now).
+the **Qwertykeys QK60**.
 
 **Open it:** https://frenchieb.github.io/keyboard-configurator/
 
@@ -20,9 +20,12 @@ but **Try demo** works in any browser.
 - Backups in LDN's own `.Fl_Cfg` format (one layer) or a `.json` of every layer, and loading them back.
 - A key tester that lights up each key as you press it.
 
-**QK60** (by USB cable; 05AC:0256): reads all 4 layers and shows them on the real QK60 layout, with
-the key tester and `.bin` / `.json` backups. Editing is switched off until the write commands have been
-tested on a real board; see `docs/qk60.md`. Only the two read commands can be sent.
+**QK60** (by USB cable; 05AC:0256): reads all 4 layers and shows them on the real QK60 layout. Click a
+key and pick letters, modifiers, F1–F24, navigation, shifted symbols, media, lighting, layers (MO/TG 0–3)
+or Bluetooth/2.4G; each change is written and read back. Undo, revert, the key tester and `.bin` /
+`.json` backups work too. It only sends the keymap commands QK Config uses (see `docs/qk60.md`); lighting
+setup, macros, settings and firmware are never touched. The 2.4G dongle and Bluetooth can't configure
+the board; plug in the cable.
 
 Nothing is sent anywhere except to the keyboard: the page talks to the keyboard directly from your
 browser. On LDN boards it only ever sends three commands (read device name, read a layer, write a
@@ -44,9 +47,9 @@ then open http://127.0.0.1:8765.
 |---|---|
 | `index.html` | the whole app (HTML, CSS and JS in one file; served by GitHub Pages) |
 | `docs/ldn-protocol.md` | the LDN USB protocol as far as it's known |
-| `docs/qk60.md` | the QK60's HID interfaces and configuration protocol (work in progress) |
+| `docs/qk60.md` | the QK60's HID interfaces, layout and keymap protocol |
 | `tools/ldnhid/` | macOS command-line tool (Swift, IOKit) used to work out and test the protocol |
-| `tools/qk60hid/` | read-only macOS tool (Swift, IOKit) that backs up a QK60's keymap layers |
+| `tools/qk60hid/` | macOS tool (Swift, IOKit) that backs up QK60 keymap layers and changes keys (backs up and reads back) |
 | `tools/key-tester.html` | standalone key tester with chatter detection, for finding bad switches |
 | `backups/jris65/` | factory layer 0 and layer 1 of a JRIS65 |
 
