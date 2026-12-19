@@ -393,7 +393,7 @@ const DEFS={
    file:'jris65',format:'ldn-keymap',device:'0483:2020',demoMsg:'Demo loaded with a copy of the JRIS65 layout.'},
  qk60:{id:'qk60',name:'QK60',nl:QK_NL,lb:QK_LB,w:1,kw:15,kh:5,layout:QK_LAYOUT,layerNames:['Base','Fn'],cats:QK_CATS,describe:qkDescribe,canWrite:false,
    filter:{vendorId:QK_VID,productId:QK_PID,usagePage:QK_UPAGE},matches:d=>d.vendorId===QK_VID&&d.productId===QK_PID&&d.collections.some(c=>c.usagePage===QK_UPAGE),
-   link:d=>new QkLink(d),sim:()=>new QkSim(),board:l=>new QkBoard(l),isFn:e=>e[0]===0xE6,hidAt:(d,s)=>{const v=d[s];return v>=0xA0&&v<=0xA7?0xE0+v-0xA0:v>=4&&v<=0x73?v:null},defaultL0:()=>new QkSim().layers[0],
+   link:d=>new QkLink(d),sim:()=>new QkSim(),board:l=>new QkBoard(l),isFn:e=>e[0]===0xE6,hidAt:(d,s)=>{const v=d[s];return v===2?0x29:v>=0xA0&&v<=0xA7?0xE0+v-0xA0:v>=4&&v<=0x73?v:null},defaultL0:()=>new QkSim().layers[0],
    file:'qk60',format:'qk60-keymap',device:'05AC:0256',demoMsg:'Demo loaded with a QK60 keymap read from a real board. Editing the QK60 isn’t enabled yet.',
    readOnlyNote:'Editing QK60 keys isn’t enabled yet: the write commands haven’t been tested on a real board. You can look at every layer and download a backup in Save + Load.'},
 };
