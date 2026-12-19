@@ -57,3 +57,7 @@ then open http://127.0.0.1:8765.
 
 Unofficial. Not made by or affiliated with LDN, JRIS or VIA. Use at your own risk; download a backup
 before changing keys.
+
+## License
+
+[MIT](LICENSE).
